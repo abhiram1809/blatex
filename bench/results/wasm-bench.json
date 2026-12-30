@@ -1,0 +1,6583 @@
+{
+  "schema": "blatex-bench/2",
+  "meta": {
+    "timestamp": "2026-12-30T18:31:08.864Z",
+    "node": "v26.8.1",
+    "v8": "14.6.202.34-node.28",
+    "platform": "linux x64",
+    "os": "Linux 7.2.2-arch1-1",
+    "cpuModel": "AMD Ryzen 5 3550H with Radeon Vega Mobile Gfx",
+    "cpuCount": 8,
+    "cpuGovernor": "schedutil",
+    "intelNoTurbo": null,
+    "totalMemMB": 23834,
+    "loadAvgAtStart": [
+      3.13,
+      3.17,
+      3.09
+    ],
+    "execArgv": [],
+    "argv": [
+      "--workloads",
+      "suite,category,variable,article,formula/pythagoras,formula/quadratic,formula/fourier-transform,formula/generic-5x5",
+      "--json",
+      "build/bench-wasm.json"
+    ],
+    "gcExposed": false,
+    "gcMode": "normal",
+    "gcBetweenSamples": false,
+    "orderSchedule": "williams-balanced-latin-square-per-block-shuffled",
+    "bloodModule": "index.mjs",
+    "bloodVersion": "0.1.0",
+    "bloodToolchain": "0.0.28",
+    "bloodWasm": {
+      "path": "dist/blatex.wasm",
+      "bytes": 422183,
+      "sha256": "7ef03ffe357a63c2a930e8a1617693b25dffe9675f5d62b5cb21182e7681a1ca"
+    },
+    "mathCore": "0.9.1",
+    "mathCoreOptions": {
+      "xmlNamespace": true,
+      "annotation": true,
+      "prettyPrint": "never",
+      "throwOnError": true,
+      "ignoreUnknownCommands": false
+    },
+    "mathCoreWasm": {
+      "path": "node_modules/math-core/dist/math_core_bg.wasm",
+      "bytes": 326209,
+      "sha256": "e268c8d075c942b0c152f3b715efd1064d628c72ea664b33044e40d6c6d58b42"
+    },
+    "katex": "0.19.6",
+    "articleTitleIncluded": true,
+    "notes": {
+      "caching": "Blood enters a fresh parser per call with no memoization or ambient TeX definitions; math-core uses convert_with_local_state (fresh local state per call).",
+      "ffiOverhead": "Timed JS calls include JS-Wasm boundary entry overhead plus UTF-8 encoding/decoding and output string allocation.",
+      "variableWorkload": "variable/generated contains distinct seeded formulas, so a memoizer keyed on TeX source gets no cross-formula hits; the same 500 formulas repeat on each timed pass.",
+      "annotations": "All four engines include <annotation encoding=\"application/x-tex\"> with the original TeX source inside <semantics>; outputBytesPerOp reflects the full returned string including annotations and any wrapper (e.g., KaTeX <span class=\"katex\">)."
+    },
+    "git": null
+  },
+  "config": {
+    "quick": false,
+    "rounds": 24,
+    "targetMs": 40,
+    "warmupMs": 500,
+    "seed": 1,
+    "articleTitleIncluded": true,
+    "forceGc": false,
+    "engines": [
+      "blood",
+      "rust-wasm",
+      "katex-mathml",
+      "katex-html"
+    ],
+    "workloads": [
+      "suite/mixed",
+      "suite/inline",
+      "suite/display",
+      "category/simple",
+      "category/medium",
+      "category/complex",
+      "category/matrix",
+      "variable/generated",
+      "formula/pythagoras",
+      "formula/quadratic",
+      "formula/fourier-transform",
+      "formula/generic-5x5",
+      "article/small",
+      "article/medium",
+      "article/large",
+      "article/equation-heavy"
+    ],
+    "engineNotes": {
+      "blood": "renderDocument(latexSource): parses full TeX source + renders math + emits HTML (no caching, fresh parser per call)",
+      "rust-wasm": "JS HTML assembly of pre-structured article + math-core convert_with_local_state (no TeX parsing of prose; fresh local state per call)",
+      "katex-mathml": "JS HTML assembly of pre-structured article + katex output:\"mathml\" (no TeX parsing of prose)",
+      "katex-html": "JS HTML assembly of pre-structured article + katex default htmlAndMathml (builds visual HTML + MathML; NOT apples-to-apples with MathML-only engines)"
+    },
+    "sink": true
+  },
+  "results": [
+    {
+      "id": "suite/mixed",
+      "group": "suite",
+      "kind": "math",
+      "description": "all 40 corpus formulas, each in its natural mode (mixed inline/display)",
+      "units": {
+        "documents": 0,
+        "equations": 40
+      },
+      "inputBytes": 2099,
+      "roundOrders": [
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood",
+          "outputKind": "mathml",
+          "itersPerSample": 323,
+          "samplesUsPerOp": [
+            154.24325696594593,
+            139.79182043343707,
+            140.4880247678038,
+            145.90364086687387,
+            142.20839628482727,
+            156.3721702786359,
+            145.05609597523042,
+            155.89365015480058,
+            137.5240681114553,
+            143.86461919504384,
+            143.71793188854517,
+            143.02864396284872,
+            143.48539009287921,
+            139.12145201238644,
+            135.47707739938008,
+            147.382560371518,
+            142.83487306501377,
+            141.698080495358,
+            137.6867585139321,
+            163.74839009288232,
+            137.83515170278957,
+            137.24722910216767,
+            135.17595046439558,
+            138.50582972136124
+          ],
+          "stats": {
+            "n": 24,
+            "min": 135.17595046439558,
+            "max": 163.74839009288232,
+            "mean": 143.67879424664633,
+            "median": 142.5216346749205,
+            "stddev": 7.265950522316719,
+            "cv": 0.05057079272146186,
+            "mad": 3.707993808046666,
+            "madPct": 0.026017059210022946,
+            "q1": 138.33816021671834,
+            "q3": 145.26798219814128,
+            "iqr": 6.929821981422947,
+            "p95": 156.30039226006062,
+            "ciLo": 139.12145201238644,
+            "ciHi": 143.86461919504384
+          },
+          "opsPerSec": 7016.478601869206,
+          "documentsPerSec": null,
+          "equationsPerSec": 280659.14407476824,
+          "outputBytesPerOp": 25505,
+          "annotationBytesPerOp": 4454,
+          "checksum": "9d4eb08221773a1e"
+        },
+        "rust-wasm": {
+          "label": "Rust math-core",
+          "outputKind": "mathml",
+          "itersPerSample": 118,
+          "samplesUsPerOp": [
+            430.98540677966275,
+            381.217779661017,
+            397.88714406779684,
+            375.2329237288103,
+            376.5026101694938,
+            388.08032203389484,
+            385.25379661016706,
+            385.21813559322317,
+            474.06387288134994,
+            385.53330508474863,
+            562.7741101694883,
+            390.8314491525404,
+            437.301999999995,
+            399.2484406779698,
+            381.147991525414,
+            369.0276440677935,
+            405.25699152542876,
+            381.39990677967234,
+            372.20278813559054,
+            399.9455169491508,
+            370.46638135593565,
+            400.92015254237396,
+            378.3958389830471,
+            372.88568644067954
+          ],
+          "stats": {
+            "n": 24,
+            "min": 369.0276440677935,
+            "max": 562.7741101694883,
+            "mean": 400.0741747881352,
+            "median": 385.39355084745785,
+            "stddev": 42.35613340920671,
+            "cv": 0.10587070118094222,
+            "mad": 12.500728813558652,
+            "madPct": 0.032436268811634965,
+            "q1": 377.92253177965875,
+            "q3": 400.18917584745657,
+            "iqr": 22.266644067797813,
+            "p95": 468.54959194914665,
+            "ciLo": 381.147991525414,
+            "ciHi": 399.2484406779698
+          },
+          "opsPerSec": 2594.7502177995934,
+          "documentsPerSec": null,
+          "equationsPerSec": 103790.00871198374,
+          "outputBytesPerOp": 24450,
+          "annotationBytesPerOp": 4442,
+          "checksum": "794d4ce17ea502e8"
+        },
+        "katex-mathml": {
+          "label": "KaTeX mathml",
+          "outputKind": "mathml",
+          "itersPerSample": 21,
+          "samplesUsPerOp": [
+            2257.7435714285807,
+            2036.1174761905029,
+            1921.1260476190764,
+            2142.7607619047885,
+            2171.7282857142936,
+            2092.1170476190346,
+            1987.6692380952416,
+            1958.4889523809709,
+            1948.3927142857196,
+            1960.8247619047947,
+            1884.0402857142526,
+            2129.5834761904625,
+            2084.140999999969,
+            1877.5737142857126,
+            1866.4088571429256,
+            1889.424714285702,
+            2083.339476190477,
+            1936.5799047618998,
+            1988.2737619047389,
+            1926.274285714282,
+            1863.7939047618731,
+            1912.2387619047784,
+            1873.8920476190244,
+            2021.0670952381492
+          ],
+          "stats": {
+            "n": 24,
+            "min": 1863.7939047618731,
+            "max": 2257.7435714285807,
+            "mean": 1992.2333392857188,
+            "median": 1959.656857142883,
+            "stddev": 110.0318711445779,
+            "cv": 0.05523041351372423,
+            "mad": 76.03859523812514,
+            "madPct": 0.03880199482933302,
+            "q1": 1906.5352500000092,
+            "q3": 2083.53985714285,
+            "iqr": 177.00460714284077,
+            "p95": 2167.3831571428677,
+            "ciLo": 1921.1260476190764,
+            "ciHi": 2036.1174761905029
+          },
+          "opsPerSec": 510.29342017457486,
+          "documentsPerSec": null,
+          "equationsPerSec": 20411.736806982994,
+          "outputBytesPerOp": 28599,
+          "annotationBytesPerOp": 4457,
+          "checksum": "b3b77e502b03aa9a"
+        },
+        "katex-html": {
+          "label": "KaTeX html+mathml",
+          "outputKind": "html+mathml",
+          "itersPerSample": 6,
+          "samplesUsPerOp": [
+            7722.787333333296,
+            7598.924999999933,
+            7682.89516666664,
+            7652.9336666667405,
+            7428.311166666693,
+            8496.937500000058,
+            8066.658333333331,
+            8172.094166666588,
+            7975.6831666666885,
+            7848.758333333232,
+            8921.861666666397,
+            7884.379000000081,
+            8376.443333333555,
+            8297.028333333401,
+            7414.976000000024,
+            8064.298833333547,
+            8419.102166666562,
+            7347.137833333363,
+            7462.365333333461,
+            7782.29450000011,
+            7499.114833333503,
+            8170.925000000048,
+            7696.377333333355,
+            7753.485166666603
+          ],
+          "stats": {
+            "n": 24,
+            "min": 7347.137833333363,
+            "max": 8921.861666666397,
+            "mean": 7905.657215277802,
+            "median": 7815.526416666671,
+            "stddev": 400.3968186512004,
+            "cv": 0.05064687321345372,
+            "mad": 283.77174999991394,
+            "madPct": 0.03630871868013503,
+            "q1": 7639.431500000039,
+            "q3": 8171.217291666683,
+            "iqr": 531.7857916666444,
+            "p95": 8485.262200000034,
+            "ciLo": 7682.89516666664,
+            "ciHi": 8117.611916666798
+          },
+          "opsPerSec": 127.9504343901253,
+          "documentsPerSec": null,
+          "equationsPerSec": 5118.017375605012,
+          "outputBytesPerOp": 175544,
+          "annotationBytesPerOp": 4457,
+          "checksum": "228d1fada37ca019"
+        }
+      },
+      "bloodSpeedupVs": {
+        "rust-wasm": {
+          "bloodSpeedupMedian": 2.7151484623890605,
+          "ciLo": 2.6798340498303026,
+          "ciHi": 2.813376246682733,
+          "min": 2.442439383509611,
+          "max": 3.915823883451967,
+          "madPct": 0.03964013171142968
+        },
+        "katex-mathml": {
+          "bloodSpeedupMedian": 13.819589937868685,
+          "ciLo": 13.629652466854376,
+          "ciHi": 14.525109480839049,
+          "min": 11.76362274231612,
+          "max": 15.27144910181371,
+          "madPct": 0.04799305283540355
+        },
+        "katex-html": {
+          "bloodSpeedupMedian": 54.70198350190209,
+          "ciLo": 54.337913740402556,
+          "ciHi": 56.457740885321634,
+          "min": 47.52592984630744,
+          "max": 62.07897337115453,
+          "madPct": 0.04098593445691934
+        }
+      },
+      "presentationNotes": [
+        {
+          "item": "cross-entropy",
+          "engine": "rust-wasm",
+          "kind": "script-chancery-vs1",
+          "detail": "Stripped U+FE00 after Mathematical Script letter (blood:0, rust-wasm:1)"
+        }
+      ]
+    },
+    {
+      "id": "suite/inline",
+      "group": "suite",
+      "kind": "math",
+      "description": "all corpus formulas, displayMode:false",
+      "units": {
+        "documents": 0,
+        "equations": 40
+      },
+      "inputBytes": 2099,
+      "roundOrders": [
+        [
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood",
+          "outputKind": "mathml",
+          "itersPerSample": 325,
+          "samplesUsPerOp": [
+            137.500335384617,
+            136.85896923076564,
+            135.9112707692335,
+            135.87554153846355,
+            141.83350153846104,
+            155.0733015384601,
+            146.2859723076914,
+            197.34315692307763,
+            138.10282461538847,
+            138.50197846153887,
+            140.0042923076902,
+            143.85306769230877,
+            192.98239999999797,
+            133.50219999999703,
+            136.8132215384629,
+            141.3516707692347,
+            161.99110769230734,
+            135.6529384615379,
+            136.73750769230537,
+            134.9073446153824,
+            145.3563076923176,
+            137.5433353846221,
+            154.75908000000905,
+            137.25593230769917
+          ],
+          "stats": {
+            "n": 24,
+            "min": 133.50219999999703,
+            "max": 197.34315692307763,
+            "mean": 145.66655243589875,
+            "median": 138.30240153846367,
+            "stddev": 16.83516431594501,
+            "cv": 0.11557330103870897,
+            "mad": 2.8493661538483934,
+            "madPct": 0.02060243439124915,
+            "q1": 136.7942930769235,
+            "q3": 145.58872384616106,
+            "iqr": 8.79443076923755,
+            "p95": 188.3337061538443,
+            "ciLo": 136.85896923076564,
+            "ciHi": 143.85306769230877
+          },
+          "opsPerSec": 7230.5324338268065,
+          "documentsPerSec": null,
+          "equationsPerSec": 289221.29735307227,
+          "outputBytesPerOp": 25015,
+          "annotationBytesPerOp": 4454,
+          "checksum": "97ca9aa106603cd8"
+        },
+        "rust-wasm": {
+          "label": "Rust math-core",
+          "outputKind": "mathml",
+          "itersPerSample": 116,
+          "samplesUsPerOp": [
+            440.796801724132,
+            445.6731724137861,
+            399.9506120689587,
+            370.963370689659,
+            376.794646551718,
+            393.32422413792364,
+            416.45669827586715,
+            416.1822155172495,
+            386.67892241379565,
+            432.48464655173314,
+            389.2976551724132,
+            443.14235344827154,
+            466.38461206896017,
+            400.1584224137928,
+            381.19416379311525,
+            391.62307758621455,
+            427.1477500000213,
+            372.7203965517188,
+            383.7552068965532,
+            375.86875862068376,
+            417.1682155172612,
+            367.58631034482625,
+            433.355939655171,
+            410.31475862069027
+          ],
+          "stats": {
+            "n": 24,
+            "min": 367.58631034482625,
+            "max": 466.38461206896017,
+            "mean": 405.7926221264382,
+            "median": 400.0545172413757,
+            "stddev": 27.846672984372294,
+            "cv": 0.06862291590825359,
+            "mad": 21.060112068959086,
+            "madPct": 0.05264310528020439,
+            "q1": 383.11494612069373,
+            "q3": 428.48197413794924,
+            "iqr": 45.36702801725551,
+            "p95": 445.29354956895895,
+            "ciLo": 386.67892241379565,
+            "ciHi": 417.1682155172612
+          },
+          "opsPerSec": 2499.6593136745983,
+          "documentsPerSec": null,
+          "equationsPerSec": 99986.37254698393,
+          "outputBytesPerOp": 24218,
+          "annotationBytesPerOp": 4442,
+          "checksum": "8cc7faa26145e70b"
+        },
+        "katex-mathml": {
+          "label": "KaTeX mathml",
+          "outputKind": "mathml",
+          "itersPerSample": 18,
+          "samplesUsPerOp": [
+            2063.4071111110948,
+            1990.355833333322,
+            1884.3094999999973,
+            1946.4134444444628,
+            1915.6659444444003,
+            1875.035888888912,
+            2365.3406666666747,
+            2261.8802777777896,
+            2075.543388888844,
+            2172.130222222222,
+            2314.035944444489,
+            2225.275555555527,
+            4562.823666666696,
+            1867.9273888888526,
+            2176.6320555554757,
+            2017.9396111111093,
+            2228.9547222222204,
+            1997.2750000001217,
+            2150.77544444446,
+            2133.624722222319,
+            1934.1813888889494,
+            1898.3042222223755,
+            2238.999833333259,
+            2122.867166666563
+          ],
+          "stats": {
+            "n": 24,
+            "min": 1867.9273888888526,
+            "max": 4562.823666666696,
+            "mean": 2184.154125000006,
+            "median": 2099.2052777777035,
+            "stddev": 528.0352013642026,
+            "cv": 0.24175729877313543,
+            "mad": 134.77200000003631,
+            "madPct": 0.06420143919546113,
+            "q1": 1943.3554305555845,
+            "q3": 2226.1953472222003,
+            "iqr": 282.83991666661586,
+            "p95": 2357.6449583333465,
+            "ciLo": 1990.355833333322,
+            "ciHi": 2198.7028888888744
+          },
+          "opsPerSec": 476.37075353518406,
+          "documentsPerSec": null,
+          "equationsPerSec": 19054.83014140736,
+          "outputBytesPerOp": 28109,
+          "annotationBytesPerOp": 4457,
+          "checksum": "4e9deb4c6866cbed"
+        },
+        "katex-html": {
+          "label": "KaTeX html+mathml",
+          "outputKind": "html+mathml",
+          "itersPerSample": 6,
+          "samplesUsPerOp": [
+            7378.941166666664,
+            8792.367000000013,
+            8013.1721666666635,
+            7905.133166666626,
+            7932.339666666546,
+            7854.472500000156,
+            12822.42233333333,
+            7986.7188333334225,
+            8236.600666666769,
+            8483.522000000145,
+            7612.56400000002,
+            9229.440666666656,
+            10446.098166666465,
+            7785.751000000043,
+            7879.750166666478,
+            8442.886999999851,
+            8412.678166666714,
+            7773.699833333619,
+            8173.8155000002735,
+            7681.262000000061,
+            7387.114833333423,
+            7836.488499999784,
+            8093.692499999937,
+            7467.69200000017
+          ],
+          "stats": {
+            "n": 24,
+            "min": 7378.941166666664,
+            "max": 12822.42233333333,
+            "mean": 8317.859326388907,
+            "median": 7959.529249999984,
+            "stddev": 1163.1800592346701,
+            "cv": 0.13984127569270277,
+            "mad": 277.6693333333542,
+            "madPct": 0.03488514516525644,
+            "q1": 7782.738208333437,
+            "q3": 8420.230375,
+            "iqr": 637.4921666665623,
+            "p95": 10263.599541666492,
+            "ciLo": 7820.1117500001,
+            "ciHi": 8293.62444375016
+          },
+          "opsPerSec": 125.63557072172352,
+          "documentsPerSec": null,
+          "equationsPerSec": 5025.422828868941,
+          "outputBytesPerOp": 176795,
+          "annotationBytesPerOp": 4457,
+          "checksum": "a9fafcb11ff43efe"
+        }
+      },
+      "bloodSpeedupVs": {
+        "rust-wasm": {
+          "bloodSpeedupMedian": 2.793086343970824,
+          "ciLo": 2.750364426318928,
+          "ciHi": 2.894800081973413,
+          "min": 2.108926511596615,
+          "max": 3.2564411007824514,
+          "madPct": 0.04601748845273353
+        },
+        "katex-mathml": {
+          "bloodSpeedupMedian": 14.633267193703812,
+          "ciLo": 13.99173488443557,
+          "ciHi": 15.574757104996847,
+          "min": 11.461660556385281,
+          "max": 23.6437295145399,
+          "madPct": 0.05840635192408656
+        },
+        "katex-html": {
+          "bloodSpeedupMedian": 57.140242356377414,
+          "ciLo": 54.26842950900194,
+          "ciHi": 59.29996136018363,
+          "min": 40.47122260462553,
+          "max": 87.65312306475441,
+          "madPct": 0.04812398885259972
+        }
+      },
+      "presentationNotes": [
+        {
+          "item": "cross-entropy",
+          "engine": "rust-wasm",
+          "kind": "script-chancery-vs1",
+          "detail": "Stripped U+FE00 after Mathematical Script letter (blood:0, rust-wasm:1)"
+        }
+      ]
+    },
+    {
+      "id": "suite/display",
+      "group": "suite",
+      "kind": "math",
+      "description": "all corpus formulas, displayMode:true",
+      "units": {
+        "documents": 0,
+        "equations": 40
+      },
+      "inputBytes": 2099,
+      "roundOrders": [
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood",
+          "outputKind": "mathml",
+          "itersPerSample": 322,
+          "samplesUsPerOp": [
+            136.98504968944567,
+            144.96020186335548,
+            152.04722049689192,
+            133.80372981366733,
+            135.1948664596308,
+            149.99231366459048,
+            140.7210496894414,
+            148.05953416149768,
+            146.5177080745375,
+            155.45533229813157,
+            154.3716397515613,
+            135.17184161491122,
+            134.46833850932353,
+            143.79234472050163,
+            134.26702795030516,
+            135.31272981366422,
+            134.46420186335007,
+            143.88111490683602,
+            142.30652484472347,
+            134.39851863353485,
+            137.95501552795596,
+            135.59201242236477,
+            138.05283850931303,
+            133.95675155278812
+          ],
+          "stats": {
+            "n": 24,
+            "min": 133.80372981366733,
+            "max": 155.45533229813157,
+            "mean": 140.9053294513468,
+            "median": 138.0039270186345,
+            "stddev": 7.050484100639774,
+            "cv": 0.05003702931672457,
+            "mad": 3.892037267087858,
+            "madPct": 0.02820236605703489,
+            "q1": 134.99596583851428,
+            "q3": 145.349578416151,
+            "iqr": 10.35361257763671,
+            "p95": 154.0229768633609,
+            "ciLo": 135.1948664596308,
+            "ciHi": 143.88111490683602
+          },
+          "opsPerSec": 7246.1706098042505,
+          "documentsPerSec": null,
+          "equationsPerSec": 289846.82439217,
+          "outputBytesPerOp": 25701,
+          "annotationBytesPerOp": 4454,
+          "checksum": "3a9fa90825614bdc"
+        },
+        "rust-wasm": {
+          "label": "Rust math-core",
+          "outputKind": "mathml",
+          "itersPerSample": 118,
+          "samplesUsPerOp": [
+            428.9530847457527,
+            386.0868813559229,
+            397.64395762713167,
+            402.4392881355953,
+            436.284983050859,
+            391.9693474576503,
+            406.41033898306995,
+            432.3058559322077,
+            393.1372288135532,
+            407.39899999999136,
+            397.9040338983118,
+            408.14192372882815,
+            384.72761864407295,
+            385.6137881356193,
+            382.95562711863244,
+            375.85832203389515,
+            405.1769915254149,
+            374.61793220337944,
+            372.91310169490254,
+            369.9658474576254,
+            381.56249152539743,
+            374.6472288135704,
+            386.5074237287984,
+            370.5519576271122
+          ],
+          "stats": {
+            "n": 24,
+            "min": 369.9658474576254,
+            "max": 436.284983050859,
+            "mean": 393.90726059322054,
+            "median": 389.2383855932244,
+            "stddev": 19.159630534061584,
+            "cv": 0.0486399527269626,
+            "mad": 13.985610169491622,
+            "madPct": 0.03593070644401284,
+            "q1": 380.1364491525219,
+            "q3": 405.4853283898287,
+            "iqr": 25.34887923730679,
+            "p95": 431.80294025423945,
+            "ciLo": 382.95562711863244,
+            "ciHi": 401.54051271186336
+          },
+          "opsPerSec": 2569.1196886348594,
+          "documentsPerSec": null,
+          "equationsPerSec": 102764.78754539437,
+          "outputBytesPerOp": 24624,
+          "annotationBytesPerOp": 4442,
+          "checksum": "5ecd682263bafac6"
+        },
+        "katex-mathml": {
+          "label": "KaTeX mathml",
+          "outputKind": "mathml",
+          "itersPerSample": 23,
+          "samplesUsPerOp": [
+            2208.889086956649,
+            2595.1646521738753,
+            2055.1744782609126,
+            2006.3396521740206,
+            2180.662739130481,
+            2114.8079565217536,
+            2370.4476521738598,
+            1891.8351304347868,
+            2023.9328695652544,
+            2032.3378695651152,
+            2140.47595652174,
+            1917.778521739187,
+            1915.3334347826349,
+            1998.9535217391676,
+            1897.2100434782433,
+            1891.7811304346958,
+            1880.9746086955545,
+            1943.3619999999,
+            1878.9543043477233,
+            1857.9485217391186,
+            1868.2192173913318,
+            1910.6950869564846,
+            1908.66865217401,
+            1930.37182608706
+          ],
+          "stats": {
+            "n": 24,
+            "min": 1857.9485217391186,
+            "max": 2595.1646521738753,
+            "mean": 2017.5132880434815,
+            "median": 1936.86691304348,
+            "stddev": 178.96143534749547,
+            "cv": 0.08870396859742442,
+            "mad": 65.36715217391793,
+            "madPct": 0.03374891260401768,
+            "q1": 1895.8663152173792,
+            "q3": 2070.082847826123,
+            "iqr": 174.2165326087436,
+            "p95": 2346.2138673912777,
+            "ciLo": 1902.9393478261268,
+            "ciHi": 2032.3378695651152
+          },
+          "opsPerSec": 516.2977348963323,
+          "documentsPerSec": null,
+          "equationsPerSec": 20651.90939585329,
+          "outputBytesPerOp": 28795,
+          "annotationBytesPerOp": 4457,
+          "checksum": "76643d7385d82d79"
+        },
+        "katex-html": {
+          "label": "KaTeX html+mathml",
+          "outputKind": "html+mathml",
+          "itersPerSample": 6,
+          "samplesUsPerOp": [
+            9815.405333333425,
+            11501.908499999749,
+            7792.101333333146,
+            7600.0986666664785,
+            7781.686666666549,
+            7391.965666666995,
+            10084.323166667067,
+            7808.6173333334345,
+            7620.9598333334725,
+            8056.652500000078,
+            8198.989500000001,
+            7393.966000000243,
+            7411.8348333334625,
+            9324.726999999863,
+            7878.4476666666405,
+            7842.32616666668,
+            7680.0863333337475,
+            8288.977833333169,
+            7590.401999999813,
+            7718.660833333463,
+            7521.476833333509,
+            7490.252833333216,
+            8655.429833333377,
+            7570.15033333361
+          ],
+          "stats": {
+            "n": 24,
+            "min": 7391.965666666995,
+            "max": 11501.908499999749,
+            "mean": 8167.476958333384,
+            "median": 7786.893999999847,
+            "stddev": 1024.0080323710577,
+            "cv": 0.1253762988980641,
+            "mad": 267.58783333328483,
+            "madPct": 0.03436387259583732,
+            "q1": 7585.339083333262,
+            "q3": 8221.486583333293,
+            "iqr": 636.147500000031,
+            "p95": 10043.985491667021,
+            "ciLo": 7600.0986666664785,
+            "ciHi": 8056.652500000078
+          },
+          "opsPerSec": 128.4209082594446,
+          "documentsPerSec": null,
+          "equationsPerSec": 5136.836330377783,
+          "outputBytesPerOp": 175156,
+          "annotationBytesPerOp": 4457,
+          "checksum": "79e4691dc7c3465c"
+        }
+      },
+      "bloodSpeedupVs": {
+        "rust-wasm": {
+          "bloodSpeedupMedian": 2.7660265473626717,
+          "ciLo": 2.67330270591391,
+          "ciHi": 2.861101898848831,
+          "min": 2.5775721145326984,
+          "max": 3.227082466042701,
+          "madPct": 0.048331860772170006
+        },
+        "katex-mathml": {
+          "bloodSpeedupMedian": 13.98473564596502,
+          "ciLo": 13.824174110171532,
+          "ciHi": 14.18770728302063,
+          "min": 12.77752993853976,
+          "max": 17.90260098161403,
+          "madPct": 0.024479899357401226
+        },
+        "katex-html": {
+          "bloodSpeedupMedian": 56.65612413099451,
+          "ciLo": 54.52122784045728,
+          "ciHi": 57.609908282267185,
+          "min": 49.28229644618155,
+          "max": 79.34528478955794,
+          "madPct": 0.04812033057281547
+        }
+      },
+      "presentationNotes": [
+        {
+          "item": "cross-entropy",
+          "engine": "rust-wasm",
+          "kind": "script-chancery-vs1",
+          "detail": "Stripped U+FE00 after Mathematical Script letter (blood:0, rust-wasm:1)"
+        }
+      ]
+    },
+    {
+      "id": "category/simple",
+      "group": "category",
+      "kind": "math",
+      "description": "corpus formulas of category \"simple\"",
+      "units": {
+        "documents": 0,
+        "equations": 10
+      },
+      "inputBytes": 184,
+      "roundOrders": [
+        [
+          "blood",
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm",
+          "blood"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood",
+          "outputKind": "mathml",
+          "itersPerSample": 2299,
+          "samplesUsPerOp": [
+            18.534769899956167,
+            20.887542844715124,
+            18.76833449325731,
+            19.554996085253883,
+            18.728855589387724,
+            18.436882122662176,
+            19.713128316659056,
+            18.225543279687077,
+            18.338339712919215,
+            18.78277207481406,
+            18.17962809917239,
+            18.8905615484983,
+            18.225635058722442,
+            18.30938581992183,
+            19.452876033057073,
+            18.199700739451174,
+            18.33940365376245,
+            18.464624619400066,
+            23.116728577643286,
+            18.752222705525273,
+            17.944442366245603,
+            17.87893866898659,
+            18.68928534145307,
+            20.466674206176872
+          ],
+          "stats": {
+            "n": 24,
+            "min": 17.87893866898659,
+            "max": 23.116728577643286,
+            "mean": 18.953386327388678,
+            "median": 18.612027620704616,
+            "stddev": 1.1615283769286795,
+            "cv": 0.06128342222678211,
+            "mad": 0.34451718138248033,
+            "madPct": 0.018510459386984167,
+            "q1": 18.288448129621983,
+            "q3": 19.031140169637993,
+            "iqr": 0.74269204001601,
+            "p95": 20.824412548934387,
+            "ciLo": 18.323862766420522,
+            "ciHi": 18.782950859068098
+          },
+          "opsPerSec": 53728.697398211894,
+          "documentsPerSec": null,
+          "equationsPerSec": 537286.973982119,
+          "outputBytesPerOp": 2895,
+          "annotationBytesPerOp": 724,
+          "checksum": "078b9f16e7c21293"
+        },
+        "rust-wasm": {
+          "label": "Rust math-core",
+          "outputKind": "mathml",
+          "itersPerSample": 1076,
+          "samplesUsPerOp": [
+            42.102926579924336,
+            40.85261059479436,
+            43.39697862453797,
+            40.475513940519164,
+            40.49473141263885,
+            41.66424442379227,
+            40.40348141263984,
+            45.944614312264626,
+            40.27484665427562,
+            40.48328810408934,
+            40.78726301115076,
+            40.84625092936759,
+            41.93484851301199,
+            40.56793680297317,
+            40.14528903345649,
+            40.60109386617006,
+            40.43380762082001,
+            41.26720353159892,
+            41.22903624535146,
+            45.46991635687538,
+            40.09504553903341,
+            40.02245446096508,
+            41.59453996282442,
+            42.09468587360758
+          ],
+          "stats": {
+            "n": 24,
+            "min": 40.02245446096508,
+            "max": 45.944614312264626,
+            "mean": 41.38260865861179,
+            "median": 40.81675697025918,
+            "stddev": 1.5577286350457997,
+            "cv": 0.03764210825606408,
+            "mad": 0.49617843866165146,
+            "madPct": 0.012156243550245506,
+            "q1": 40.465087360594374,
+            "q3": 41.7318954460972,
+            "iqr": 1.2668080855028236,
+            "p95": 45.158975697024765,
+            "ciLo": 40.48328810408934,
+            "ciHi": 41.59453996282442
+          },
+          "opsPerSec": 24499.741631326626,
+          "documentsPerSec": null,
+          "equationsPerSec": 244997.41631326627,
+          "outputBytesPerOp": 2777,
+          "annotationBytesPerOp": 724,
+          "checksum": "5752c5227651bef1"
+        },
+        "katex-mathml": {
+          "label": "KaTeX mathml",
+          "outputKind": "mathml",
+          "itersPerSample": 247,
+          "samplesUsPerOp": [
+            169.33235627530013,
+            175.77318218623574,
+            180.6927570850153,
+            161.97684615385495,
+            163.57042510121076,
+            167.49386234818238,
+            187.30556680161922,
+            183.6367773279275,
+            183.03584615384872,
+            167.86561943319927,
+            162.17215384616432,
+            160.26628744938816,
+            185.35240485829794,
+            165.9603198380577,
+            165.6063724696305,
+            161.90573684210761,
+            162.6495748987877,
+            171.41340890688858,
+            176.66742105263148,
+            175.37984615385056,
+            161.0409473684081,
+            159.98461943320723,
+            177.64911336032426,
+            163.72593522267377
+          ],
+          "stats": {
+            "n": 24,
+            "min": 159.98461943320723,
+            "max": 187.30556680161922,
+            "mean": 170.43572419028385,
+            "median": 167.67974089069082,
+            "stddev": 8.886247373351889,
+            "cv": 0.052138408280125545,
+            "mad": 6.206398785432967,
+            "madPct": 0.03701340873062818,
+            "q1": 162.53021963563185,
+            "q3": 176.91284412955468,
+            "iqr": 14.382624493922833,
+            "p95": 185.09506072874237,
+            "ciLo": 163.57042510121076,
+            "ciHi": 175.77318218623574
+          },
+          "opsPerSec": 5963.749673563085,
+          "documentsPerSec": null,
+          "equationsPerSec": 59637.49673563085,
+          "outputBytesPerOp": 3012,
+          "annotationBytesPerOp": 724,
+          "checksum": "142dc68f2935c444"
+        },
+        "katex-html": {
+          "label": "KaTeX html+mathml",
+          "outputKind": "html+mathml",
+          "itersPerSample": 55,
+          "samplesUsPerOp": [
+            771.6766727272692,
+            1044.9248545454545,
+            795.5211636363608,
+            796.774618181834,
+            879.2011818181809,
+            778.6157818181725,
+            928.7405454545726,
+            771.4823090908545,
+            812.4445636363816,
+            784.5853999999897,
+            831.6981999999949,
+            791.9114363636419,
+            812.6444000000034,
+            908.0959090909429,
+            768.4567818182007,
+            831.0057999999448,
+            773.6835454544978,
+            765.0488909090531,
+            928.7669454545143,
+            758.4480545454426,
+            759.8291999999757,
+            769.958145454571,
+            757.2450545454392,
+            789.558254545409
+          ],
+          "stats": {
+            "n": 24,
+            "min": 757.2450545454392,
+            "max": 1044.9248545454545,
+            "mean": 817.0965712121124,
+            "median": 790.7348454545254,
+            "stddev": 71.58509602817114,
+            "cv": 0.08760910099277379,
+            "mad": 22.093809090901345,
+            "madPct": 0.02794085680921462,
+            "q1": 771.1012681817837,
+            "q3": 831.1788999999574,
+            "iqr": 60.0776318181737,
+            "p95": 928.762985454523,
+            "ciLo": 771.8172411363528,
+            "ciHi": 812.6444000000034
+          },
+          "opsPerSec": 1264.6464307832368,
+          "documentsPerSec": null,
+          "equationsPerSec": 12646.464307832368,
+          "outputBytesPerOp": 18998,
+          "annotationBytesPerOp": 724,
+          "checksum": "cb6f1812b0d6c0df"
+        }
+      },
+      "bloodSpeedupVs": {
+        "rust-wasm": {
+          "bloodSpeedupMedian": 2.2206364530577822,
+          "ciLo": 2.162157277542588,
+          "ciHi": 2.238984397582251,
+          "min": 1.7835151763310055,
+          "max": 2.5208913450317443,
+          "madPct": 0.02631194386115505
+        },
+        "katex-mathml": {
+          "bloodSpeedupMedian": 8.961317981413341,
+          "ciLo": 8.868858441065997,
+          "ciHi": 9.28334111524754,
+          "min": 7.642405821362222,
+          "max": 10.16987360172077,
+          "madPct": 0.046827681675978956
+        },
+        "katex-html": {
+          "bloodSpeedupMedian": 42.280576414727015,
+          "ciLo": 41.6340033835054,
+          "ciHi": 44.44552404800328,
+          "min": 38.57775066879792,
+          "max": 50.026221959843255,
+          "madPct": 0.042546498493754754
+        }
+      }
+    },
+    {
+      "id": "category/medium",
+      "group": "category",
+      "kind": "math",
+      "description": "corpus formulas of category \"medium\"",
+      "units": {
+        "documents": 0,
+        "equations": 10
+      },
+      "inputBytes": 378,
+      "roundOrders": [
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood",
+          "outputKind": "mathml",
+          "itersPerSample": 1542,
+          "samplesUsPerOp": [
+            27.432418936442197,
+            27.0102658884532,
+            27.46688067444714,
+            27.415193904022296,
+            27.714825551230994,
+            27.282466277564566,
+            27.276904669258826,
+            27.480459792476854,
+            27.548247081709153,
+            29.486043450064205,
+            29.15080609597861,
+            27.39259597924779,
+            27.34265758754922,
+            29.389570687420406,
+            31.233344357976755,
+            30.119477302206434,
+            27.68256031128331,
+            27.856345006486176,
+            29.155523346300246,
+            28.02228728923455,
+            28.691780804148355,
+            29.45724773021993,
+            28.202991569389443,
+            27.982153047991876
+          ],
+          "stats": {
+            "n": 24,
+            "min": 27.0102658884532,
+            "max": 31.233344357976755,
+            "mean": 28.241376972545947,
+            "median": 27.785585278858584,
+            "stddev": 1.092161658850817,
+            "cv": 0.0386723940519094,
+            "mad": 0.430166990920112,
+            "madPct": 0.01548166024227736,
+            "q1": 27.42811267833722,
+            "q3": 29.151985408559018,
+            "iqr": 1.723872730221796,
+            "p95": 30.024462224385097,
+            "ciLo": 27.473500494486622,
+            "ciHi": 28.69751862029623
+          },
+          "opsPerSec": 35989.88432181334,
+          "documentsPerSec": null,
+          "equationsPerSec": 359898.84321813344,
+          "outputBytesPerOp": 5372,
+          "annotationBytesPerOp": 922,
+          "checksum": "ef81c0378d8d54de"
+        },
+        "rust-wasm": {
+          "label": "Rust math-core",
+          "outputKind": "mathml",
+          "itersPerSample": 559,
+          "samplesUsPerOp": [
+            76.28467978534177,
+            75.89611091233677,
+            75.44579606440304,
+            78.61867441860534,
+            76.47355098390257,
+            75.24437924866479,
+            75.92000178890703,
+            74.88751520572146,
+            75.34524865831875,
+            79.00988014311247,
+            84.63076207513878,
+            79.95156887298106,
+            75.60525581396118,
+            75.81744722718503,
+            77.56335599284587,
+            89.80934168157188,
+            80.69105008945569,
+            76.24394096601398,
+            81.42354203935966,
+            75.37163148479713,
+            76.33308944543732,
+            75.95073881932426,
+            78.68558139535205,
+            80.92297316636733
+          ],
+          "stats": {
+            "n": 24,
+            "min": 74.88751520572146,
+            "max": 89.80934168157188,
+            "mean": 78.0052548449627,
+            "median": 76.30888461538954,
+            "stddev": 3.545672304623568,
+            "cv": 0.04545427499302035,
+            "mad": 1.014070661897776,
+            "madPct": 0.013289024823372454,
+            "q1": 75.76439937387906,
+            "q3": 79.24530232557962,
+            "iqr": 3.480902951700557,
+            "p95": 84.1496790697719,
+            "ciLo": 75.88370881037443,
+            "ciHi": 78.68558139535205
+          },
+          "opsPerSec": 13104.633949771107,
+          "documentsPerSec": null,
+          "equationsPerSec": 131046.33949771107,
+          "outputBytesPerOp": 5163,
+          "annotationBytesPerOp": 918,
+          "checksum": "cd2596c1afef182d"
+        },
+        "katex-mathml": {
+          "label": "KaTeX mathml",
+          "outputKind": "mathml",
+          "itersPerSample": 132,
+          "samplesUsPerOp": [
+            334.7672424242222,
+            332.86789393941666,
+            332.07321969695676,
+            334.68405303028703,
+            329.9643863636337,
+            330.27830303035444,
+            331.9696818181745,
+            332.79753787880486,
+            332.3071363636039,
+            363.43796969694347,
+            350.8206590909002,
+            379.79492424242244,
+            335.6394166666812,
+            333.4332045454203,
+            387.5769621212054,
+            374.6679621211969,
+            333.9240606060092,
+            362.1584393938864,
+            344.43116666664014,
+            344.8757954545616,
+            365.8568560605834,
+            340.9121818181809,
+            346.05696969695356,
+            352.3806515151426
+          ],
+          "stats": {
+            "n": 24,
+            "min": 329.9643863636337,
+            "max": 387.5769621212054,
+            "mean": 346.1531947600909,
+            "median": 338.27579924243105,
+            "stddev": 17.244730924936377,
+            "cv": 0.04981820530903439,
+            "mad": 6.4530568181935735,
+            "madPct": 0.019076318296033,
+            "q1": 332.8503049242637,
+            "q3": 354.8250984848285,
+            "iqr": 21.97479356056482,
+            "p95": 379.0258799242386,
+            "ciLo": 333.43227386360263,
+            "ciHi": 350.8206590909002
+          },
+          "opsPerSec": 2956.167725387098,
+          "documentsPerSec": null,
+          "equationsPerSec": 29561.67725387098,
+          "outputBytesPerOp": 5007,
+          "annotationBytesPerOp": 923,
+          "checksum": "36f4b6f0c1d64caf"
+        },
+        "katex-html": {
+          "label": "KaTeX html+mathml",
+          "outputKind": "html+mathml",
+          "itersPerSample": 30,
+          "samplesUsPerOp": [
+            1462.8210000000156,
+            1451.074166666755,
+            1462.5949333332148,
+            1470.5242333334659,
+            1480.5721999999757,
+            1589.28516666662,
+            1477.5004000000386,
+            1455.539600000096,
+            1468.203833333488,
+            1720.6438666665538,
+            1482.864499999899,
+            1623.660400000032,
+            1460.7267333332857,
+            1570.3457333331849,
+            1465.9268666667533,
+            1460.6295333333644,
+            1489.774900000096,
+            1505.8709999999944,
+            1586.58570000019,
+            1582.7732000000346,
+            1481.0544333333382,
+            1456.445633333351,
+            1565.5029333334824,
+            1549.909800000023
+          ],
+          "stats": {
+            "n": 24,
+            "min": 1451.074166666755,
+            "max": 1720.6438666665538,
+            "mean": 1513.3679486111357,
+            "median": 1480.813316666657,
+            "stddev": 69.3430565468041,
+            "cv": 0.04582035493116024,
+            "mad": 22.2757333332994,
+            "madPct": 0.015042904519148003,
+            "q1": 1462.7644833333154,
+            "q3": 1566.7136333334079,
+            "iqr": 103.94915000009246,
+            "p95": 1618.5041150000202,
+            "ciLo": 1465.9268666667533,
+            "ciHi": 1549.909800000023
+          },
+          "opsPerSec": 675.3045699582319,
+          "documentsPerSec": null,
+          "equationsPerSec": 6753.045699582319,
+          "outputBytesPerOp": 36018,
+          "annotationBytesPerOp": 923,
+          "checksum": "e4e5284b0a46a8ff"
+        }
+      },
+      "bloodSpeedupVs": {
+        "rust-wasm": {
+          "bloodSpeedupMedian": 2.762201933206801,
+          "ciLo": 2.734930050900361,
+          "ciHi": 2.7913520762253627,
+          "min": 2.483350969523595,
+          "max": 2.981769596479445,
+          "madPct": 0.021757216373760057
+        },
+        "katex-mathml": {
+          "bloodSpeedupMedian": 12.205660386774191,
+          "ciLo": 12.086477457053796,
+          "ciHi": 12.32375480175175,
+          "min": 11.345290072173102,
+          "max": 13.864875184891174,
+          "madPct": 0.011714789251291723
+        },
+        "katex-html": {
+          "bloodSpeedupMedian": 53.53554910774489,
+          "ciLo": 53.2957261846367,
+          "ciHi": 54.16671788515605,
+          "min": 46.93467500198604,
+          "max": 59.27369575450579,
+          "madPct": 0.014136722812678753
+        }
+      }
+    },
+    {
+      "id": "category/complex",
+      "group": "category",
+      "kind": "math",
+      "description": "corpus formulas of category \"complex\"",
+      "units": {
+        "documents": 0,
+        "equations": 12
+      },
+      "inputBytes": 896,
+      "roundOrders": [
+        [
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood",
+          "outputKind": "mathml",
+          "itersPerSample": 855,
+          "samplesUsPerOp": [
+            50.052752046779815,
+            50.00678245613879,
+            49.311000000005,
+            48.85635204678395,
+            73.55882339181217,
+            53.19443742690331,
+            52.83749590643848,
+            49.8456350877205,
+            49.487602339182,
+            49.12744912281271,
+            49.05791345029615,
+            52.91887719298363,
+            52.804051461981544,
+            49.19459298246252,
+            49.42585964913021,
+            59.508256140351904,
+            50.905953216375316,
+            49.776087719302055,
+            49.2283532163724,
+            49.344254970764645,
+            48.940638596491894,
+            52.80610292397503,
+            53.5818128654943,
+            70.72935204678767
+          ],
+          "stats": {
+            "n": 24,
+            "min": 48.85635204678395,
+            "max": 73.55882339181217,
+            "mean": 52.68751817738942,
+            "median": 49.926208771929645,
+            "stddev": 6.476863907832491,
+            "cv": 0.12292975892366105,
+            "mad": 0.924019883039584,
+            "madPct": 0.018507711796436305,
+            "q1": 49.29033830409685,
+            "q3": 52.85784122807476,
+            "iqr": 3.567502923977912,
+            "p95": 69.04618766082228,
+            "ciLo": 49.344254970764645,
+            "ciHi": 52.80610292397503
+          },
+          "opsPerSec": 20029.560116774515,
+          "documentsPerSec": null,
+          "equationsPerSec": 240354.72140129417,
+          "outputBytesPerOp": 9879,
+          "annotationBytesPerOp": 1552,
+          "checksum": "19bd425d3aa39787"
+        },
+        "rust-wasm": {
+          "label": "Rust math-core",
+          "outputKind": "mathml",
+          "itersPerSample": 287,
+          "samplesUsPerOp": [
+            148.51040418118538,
+            160.32609756095826,
+            159.02520905922975,
+            147.9587038327749,
+            163.68864808363014,
+            156.02033797909914,
+            148.6868710801517,
+            151.2093344947809,
+            149.096634146323,
+            152.78289895470235,
+            164.54029268291978,
+            147.16825435541548,
+            156.9069233449287,
+            150.62872473867844,
+            156.8079895470417,
+            156.93694425084914,
+            168.35425435539048,
+            149.6879581881416,
+            159.45204529618314,
+            150.9172508710787,
+            152.98537282231698,
+            168.05099651568025,
+            164.88159930311997,
+            167.7890034843332
+          ],
+          "stats": {
+            "n": 24,
+            "min": 147.16825435541548,
+            "max": 168.35425435539048,
+            "mean": 156.35053121370473,
+            "median": 156.4141637630704,
+            "stddev": 6.989953356427248,
+            "cv": 0.04470693704822252,
+            "mad": 6.25582229966038,
+            "madPct": 0.03999524179368076,
+            "q1": 150.39353310104423,
+            "q3": 161.16673519162623,
+            "iqr": 10.773202090582004,
+            "p95": 168.0116975609782,
+            "ciLo": 150.9172508710787,
+            "ciHi": 159.45204529618314
+          },
+          "opsPerSec": 6393.282909562831,
+          "documentsPerSec": null,
+          "equationsPerSec": 76719.39491475397,
+          "outputBytesPerOp": 9275,
+          "annotationBytesPerOp": 1544,
+          "checksum": "2bde65bd8f993e81"
+        },
+        "katex-mathml": {
+          "label": "KaTeX mathml",
+          "outputKind": "mathml",
+          "itersPerSample": 62,
+          "samplesUsPerOp": [
+            735.5261935483741,
+            709.1329677419825,
+            770.9134999999914,
+            722.6310322580356,
+            694.3731612903526,
+            765.4679032257851,
+            695.4283870968098,
+            772.0451451613401,
+            688.0445967741956,
+            697.9450645160414,
+            1178.9076451613284,
+            794.0866129032539,
+            763.6979354838625,
+            704.7293387096885,
+            729.9665000000753,
+            708.6147258063822,
+            751.6493709677419,
+            715.6548064516345,
+            938.3934677418673,
+            695.7137580644602,
+            833.7878709677287,
+            734.8756129032417,
+            809.2625322581537,
+            818.192129032292
+          ],
+          "stats": {
+            "n": 24,
+            "min": 688.0445967741956,
+            "max": 1178.9076451613284,
+            "mean": 767.8766774193592,
+            "median": 735.2009032258079,
+            "stddev": 105.09444752562466,
+            "cv": 0.13686370561327726,
+            "mad": 36.27841935485782,
+            "madPct": 0.04934490585591045,
+            "q1": 707.6433790322088,
+            "q3": 777.5555120968186,
+            "iqr": 69.91213306460975,
+            "p95": 922.7026282257464,
+            "ciLo": 712.1347661290083,
+            "ciHi": 770.9134999999914
+          },
+          "opsPerSec": 1360.1724312529338,
+          "documentsPerSec": null,
+          "equationsPerSec": 16322.069175035205,
+          "outputBytesPerOp": 9186,
+          "annotationBytesPerOp": 1554,
+          "checksum": "a9faff200b8dab1c"
+        },
+        "katex-html": {
+          "label": "KaTeX html+mathml",
+          "outputKind": "html+mathml",
+          "itersPerSample": 14,
+          "samplesUsPerOp": [
+            2899.570357142823,
+            3116.7856428567443,
+            2865.405928571168,
+            2924.605571428401,
+            2934.8420714289073,
+            3168.400928571438,
+            2868.911071428946,
+            2868.7815714287613,
+            2966.153285714037,
+            2814.656499999858,
+            2814.3323571426404,
+            2974.0667857144476,
+            3332.185928571562,
+            3068.014928571626,
+            2879.9169285713497,
+            2853.0053571427875,
+            3036.2928571427933,
+            3155.0270714287763,
+            3182.816714285374,
+            2887.1340714285907,
+            3040.1695000000473,
+            3704.6772142857662,
+            4365.565857143208,
+            5091.356428571349
+          ],
+          "stats": {
+            "n": 24,
+            "min": 2814.3323571426404,
+            "max": 5091.356428571349,
+            "mean": 3158.861455357142,
+            "median": 2970.1100357142423,
+            "stddev": 533.1907699992063,
+            "cv": 0.16879207193305779,
+            "mad": 103.01628571427773,
+            "madPct": 0.0346843330636081,
+            "q1": 2877.165464285749,
+            "q3": 3158.3705357144418,
+            "iqr": 281.2050714286929,
+            "p95": 4266.43256071459,
+            "ciLo": 2887.1340714285907,
+            "ciHi": 3116.7856428567443
+          },
+          "opsPerSec": 336.6878627308241,
+          "documentsPerSec": null,
+          "equationsPerSec": 4040.2543527698895,
+          "outputBytesPerOp": 68128,
+          "annotationBytesPerOp": 1554,
+          "checksum": "db0d3f28e80f2570"
+        }
+      },
+      "bloodSpeedupVs": {
+        "rust-wasm": {
+          "bloodSpeedupMedian": 3.046004269413742,
+          "ciLo": 2.9714940236716556,
+          "ciHi": 3.1259374051830027,
+          "min": 2.22527550789849,
+          "max": 3.354001038988879,
+          "madPct": 0.039325328101270936
+        },
+        "katex-mathml": {
+          "bloodSpeedupMedian": 14.42643265875342,
+          "ciLo": 14.180735750474783,
+          "ciHi": 14.887326492961677,
+          "min": 9.439699131561195,
+          "max": 24.03093736050879,
+          "madPct": 0.03580240894066417
+        },
+        "katex-html": {
+          "bloodSpeedupMedian": 59.60388962030319,
+          "ciLo": 57.93028831727084,
+          "ciHi": 62.244332056124954,
+          "min": 39.8978930888607,
+          "max": 81.47476958463552,
+          "madPct": 0.04394855500023832
+        }
+      },
+      "presentationNotes": [
+        {
+          "item": "cross-entropy",
+          "engine": "rust-wasm",
+          "kind": "script-chancery-vs1",
+          "detail": "Stripped U+FE00 after Mathematical Script letter (blood:0, rust-wasm:1)"
+        }
+      ]
+    },
+    {
+      "id": "category/matrix",
+      "group": "category",
+      "kind": "math",
+      "description": "corpus formulas of category \"matrix\"",
+      "units": {
+        "documents": 0,
+        "equations": 8
+      },
+      "inputBytes": 641,
+      "roundOrders": [
+        [
+          "blood",
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "rust-wasm",
+          "katex-html"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood",
+          "outputKind": "mathml",
+          "itersPerSample": 1356,
+          "samplesUsPerOp": [
+            49.84585176991089,
+            44.2154336283171,
+            34.3313709439515,
+            32.522882005903085,
+            33.824455014751585,
+            32.55452728613673,
+            39.95265707964474,
+            34.52093215338989,
+            31.69094985250949,
+            32.633858407081526,
+            31.98004277286047,
+            41.0786179940995,
+            32.050921091443755,
+            32.48172713864355,
+            41.05099188790489,
+            34.07391519174238,
+            34.40768731563264,
+            32.50046460176601,
+            34.16175073746358,
+            33.07027286136013,
+            32.22917109144452,
+            37.358310471978164,
+            33.27213569321277,
+            35.45755309734409
+          ],
+          "stats": {
+            "n": 24,
+            "min": 31.69094985250949,
+            "max": 49.84585176991089,
+            "mean": 35.469436670353865,
+            "median": 33.94918510324698,
+            "stddev": 4.574629760086214,
+            "cv": 0.12897384874200132,
+            "mad": 1.4580892330422017,
+            "madPct": 0.04294916736904965,
+            "q1": 32.51727765486882,
+            "q3": 35.93274244100261,
+            "iqr": 3.4154647861337892,
+            "p95": 43.74491128318446,
+            "ciLo": 32.57837020649231,
+            "ciHi": 34.932620206488366
+          },
+          "opsPerSec": 29455.788024330446,
+          "documentsPerSec": null,
+          "equationsPerSec": 235646.30419464357,
+          "outputBytesPerOp": 7359,
+          "annotationBytesPerOp": 1256,
+          "checksum": "2c2bda3fd067cd33"
+        },
+        "rust-wasm": {
+          "label": "Rust math-core",
+          "outputKind": "mathml",
+          "itersPerSample": 413,
+          "samplesUsPerOp": [
+            105.24428087166783,
+            107.31654963679834,
+            99.31514285714535,
+            100.0228256658599,
+            93.82450847457204,
+            98.61384261501054,
+            116.58305326875478,
+            93.68453753026756,
+            103.44286682808276,
+            95.1413801452758,
+            99.3534479418924,
+            104.24471912833272,
+            98.410990314768,
+            94.41533414043765,
+            105.1849927360696,
+            94.16148910411977,
+            118.4392711864339,
+            145.6553365617481,
+            96.09581840192641,
+            97.79408716707793,
+            95.90994915255507,
+            110.1935302663426,
+            100.7293389830407,
+            120.46304358354489
+          ],
+          "stats": {
+            "n": 24,
+            "min": 93.68453753026756,
+            "max": 145.6553365617481,
+            "mean": 103.92668069007185,
+            "median": 99.68813680387615,
+            "stddev": 11.794257796835431,
+            "cv": 0.11348633208067177,
+            "mad": 4.914692493947534,
+            "madPct": 0.04930067560211876,
+            "q1": 96.04935108958358,
+            "q3": 105.76234806295045,
+            "iqr": 9.71299697336687,
+            "p95": 120.15947772397824,
+            "ciLo": 97.25340435834721,
+            "ciHi": 105.21463680386871
+          },
+          "opsPerSec": 10031.283882528309,
+          "documentsPerSec": null,
+          "equationsPerSec": 80250.27106022647,
+          "outputBytesPerOp": 7235,
+          "annotationBytesPerOp": 1256,
+          "checksum": "ef4527259accfe64"
+        },
+        "katex-mathml": {
+          "label": "KaTeX mathml",
+          "outputKind": "mathml",
+          "itersPerSample": 56,
+          "samplesUsPerOp": [
+            822.3339285714246,
+            780.9765357142169,
+            730.4885357143576,
+            654.3155714285343,
+            633.4340000000468,
+            659.2547142857127,
+            869.3133571428656,
+            709.73719642864,
+            680.9920178571441,
+            649.8151071429155,
+            781.082446428627,
+            717.3156071428041,
+            741.0225178572156,
+            630.989196428605,
+            636.8590357142239,
+            645.5100178571748,
+            707.9139107142639,
+            677.9117321428722,
+            797.1018035714224,
+            671.6540357143198,
+            693.4678928571104,
+            761.693160714328,
+            668.3365178570447,
+            728.1338928571911
+          ],
+          "stats": {
+            "n": 24,
+            "min": 630.989196428605,
+            "max": 869.3133571428656,
+            "mean": 710.4021971726276,
+            "median": 700.6909017856872,
+            "stddev": 64.73235419500845,
+            "cv": 0.09112071225657895,
+            "mad": 43.90575892856367,
+            "madPct": 0.06266066651739208,
+            "q1": 658.0199285714181,
+            "q3": 746.1901785714937,
+            "iqr": 88.17025000007561,
+            "p95": 818.5491098214243,
+            "ciLo": 668.3365178570447,
+            "ciHi": 734.5782053572034
+          },
+          "opsPerSec": 1427.1628152321282,
+          "documentsPerSec": null,
+          "equationsPerSec": 11417.302521857026,
+          "outputBytesPerOp": 11394,
+          "annotationBytesPerOp": 1256,
+          "checksum": "111d5f49eee4bc3b"
+        },
+        "katex-html": {
+          "label": "KaTeX html+mathml",
+          "outputKind": "html+mathml",
+          "itersPerSample": 18,
+          "samplesUsPerOp": [
+            2891.2702777779486,
+            2560.53294444468,
+            2626.061666666727,
+            2747.5343888889056,
+            2396.5783888888836,
+            2538.3176666667473,
+            3169.2239999999097,
+            2489.857833333291,
+            3452.502277777967,
+            2361.080222222275,
+            2590.090944444253,
+            2934.0477222225068,
+            2895.6089999996443,
+            2249.9197222221283,
+            2372.707166666563,
+            2536.8159444442426,
+            2439.566722222177,
+            3449.0947222224754,
+            2506.4741666667232,
+            2413.902166666958,
+            2270.0371666667506,
+            2317.5552222221286,
+            2319.4192777777466,
+            2476.417944444418
+          ],
+          "stats": {
+            "n": 24,
+            "min": 2249.9197222221283,
+            "max": 3452.502277777967,
+            "mean": 2625.192398148169,
+            "median": 2521.645055555483,
+            "stddev": 343.1817205416164,
+            "cv": 0.130726312015721,
+            "mad": 154.75136111106394,
+            "madPct": 0.061369208473701864,
+            "q1": 2390.6105833333036,
+            "q3": 2783.4683611111664,
+            "iqr": 392.8577777778628,
+            "p95": 3407.11411388909,
+            "ciLo": 2413.902166666958,
+            "ciHi": 2626.4645041667227
+          },
+          "opsPerSec": 396.56651827222134,
+          "documentsPerSec": null,
+          "equationsPerSec": 3172.5321461777708,
+          "outputBytesPerOp": 52400,
+          "annotationBytesPerOp": 1256,
+          "checksum": "3b61fd0de29e7742"
+        }
+      },
+      "bloodSpeedupVs": {
+        "rust-wasm": {
+          "bloodSpeedupMedian": 2.933834526343813,
+          "ciLo": 2.83453170293094,
+          "ciHi": 3.028314075429897,
+          "min": 2.1113949733967194,
+          "max": 4.481638596447433,
+          "madPct": 0.05139928780037745
+        },
+        "katex-mathml": {
+          "bloodSpeedupMedian": 20.349378831300236,
+          "ciLo": 19.912297805456742,
+          "ciHi": 20.858524345711533,
+          "min": 15.51385256300873,
+          "max": 24.42405884120594,
+          "madPct": 0.05079655042727894
+        },
+        "katex-html": {
+          "bloodSpeedupMedian": 72.2383307642013,
+          "ciLo": 70.43423984519879,
+          "ciHi": 75.68451552057556,
+          "min": 57.79902159600797,
+          "max": 108.94284626513256,
+          "madPct": 0.05000365367285564
+        }
+      }
+    },
+    {
+      "id": "variable/generated",
+      "group": "variable",
+      "kind": "math",
+      "description": "500 distinct seeded-random formulas (seed 1); defeats memoisation",
+      "units": {
+        "documents": 0,
+        "equations": 500
+      },
+      "inputBytes": 22829,
+      "roundOrders": [
+        [
+          "katex-html",
+          "rust-wasm",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml",
+          "blood"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood",
+          "outputKind": "mathml",
+          "itersPerSample": 28,
+          "samplesUsPerOp": [
+            1571.9229285714391,
+            1545.434357142897,
+            1535.248357142856,
+            1495.5780714286188,
+            1644.3261071427903,
+            1490.4673571428636,
+            1473.8613214285579,
+            1479.7281428571816,
+            1458.6190000001286,
+            1513.4174642857292,
+            1542.6269285716055,
+            1615.2436785715897,
+            1497.4999285714148,
+            1555.3670357143606,
+            1546.947214285735,
+            1473.616964285871,
+            1466.5561071428133,
+            1569.1792142858633,
+            1532.936821428718,
+            1477.9250714286068,
+            1483.34996428587,
+            1705.3695714283615,
+            1675.209035714163,
+            1587.2236071429923
+          ],
+          "stats": {
+            "n": 24,
+            "min": 1458.6190000001286,
+            "max": 1705.3695714283615,
+            "mean": 1539.0689270833761,
+            "median": 1534.0925892857872,
+            "stddev": 67.59212762942519,
+            "cv": 0.043917544198307054,
+            "mad": 47.183928571420324,
+            "madPct": 0.03075689753079851,
+            "q1": 1482.444508928698,
+            "q3": 1569.8651428572573,
+            "iqr": 87.42063392855925,
+            "p95": 1670.5765964284572,
+            "ciLo": 1486.9086607143668,
+            "ciHi": 1552.2926169643597
+          },
+          "opsPerSec": 651.8511379196221,
+          "documentsPerSec": null,
+          "equationsPerSec": 325925.56895981106,
+          "outputBytesPerOp": 285615,
+          "annotationBytesPerOp": 51492,
+          "checksum": "2e131758936deddb"
+        },
+        "rust-wasm": {
+          "label": "Rust math-core",
+          "outputKind": "mathml",
+          "itersPerSample": 11,
+          "samplesUsPerOp": [
+            4211.194818181949,
+            4169.790272727286,
+            4146.487181818387,
+            4643.2543636368455,
+            4438.8474545452145,
+            4237.064636363357,
+            4238.41809090928,
+            4174.572090908689,
+            4149.0192727274425,
+            4273.269272727537,
+            4583.008727273079,
+            4500.25336363681,
+            4266.264272727395,
+            4399.029545454885,
+            4175.541181818434,
+            4278.286999999678,
+            4172.290454545211,
+            5068.916272727867,
+            4598.166454545704,
+            4270.787363636456,
+            4441.09072727257,
+            4172.29590909119,
+            4624.770363636674,
+            4612.162818181704
+          ],
+          "stats": {
+            "n": 24,
+            "min": 4146.487181818387,
+            "max": 5068.916272727867,
+            "mean": 4368.532579545569,
+            "median": 4272.028318181996,
+            "stddev": 228.73184204816752,
+            "cv": 0.05235896445390847,
+            "mad": 112.62354545463177,
+            "madPct": 0.02636301472424692,
+            "q1": 4175.298909090998,
+            "q3": 4520.942204545877,
+            "iqr": 345.6432954548791,
+            "p95": 4640.48176363682,
+            "ciLo": 4205.979536363628,
+            "ciHi": 4441.09072727257
+          },
+          "opsPerSec": 234.08084533146538,
+          "documentsPerSec": null,
+          "equationsPerSec": 117040.4226657327,
+          "outputBytesPerOp": 273604,
+          "annotationBytesPerOp": 51492,
+          "checksum": "f3e8e4fbf7c81564"
+        },
+        "katex-mathml": {
+          "label": "KaTeX mathml",
+          "outputKind": "mathml",
+          "itersPerSample": 3,
+          "samplesUsPerOp": [
+            19796.164999999746,
+            19022.898333333917,
+            19971.355999999407,
+            19348.17266666505,
+            18643.301666665746,
+            20113.90833333523,
+            18696.982666665765,
+            18775.29399999912,
+            18658.116000001126,
+            18739.63666666532,
+            21686.24766666714,
+            20915.134666667047,
+            20890.160666667118,
+            18655.21400000095,
+            18538.700333333207,
+            19897.95066666799,
+            19604.57300000174,
+            20043.77566666517,
+            20034.46466666598,
+            18769.15566666624,
+            19730.988333334,
+            18733.361333334567,
+            21372.56466666683,
+            19667.705666666734
+          ],
+          "stats": {
+            "n": 24,
+            "min": 18538.700333333207,
+            "max": 21686.24766666714,
+            "mean": 19596.076180555632,
+            "median": 19636.139333334235,
+            "stddev": 925.9516615879377,
+            "cv": 0.047251891299887924,
+            "mad": 863.9145000015542,
+            "madPct": 0.04399614839435246,
+            "q1": 18738.067833332632,
+            "q3": 20036.792416665776,
+            "iqr": 1298.7245833331435,
+            "p95": 21303.950166666862,
+            "ciLo": 18757.46533333222,
+            "ciHi": 19971.355999999407
+          },
+          "opsPerSec": 50.9265076512471,
+          "documentsPerSec": null,
+          "equationsPerSec": 25463.25382562355,
+          "outputBytesPerOp": 289887,
+          "annotationBytesPerOp": 51492,
+          "checksum": "ca19f721ba04bdd8"
+        },
+        "katex-html": {
+          "label": "KaTeX html+mathml",
+          "outputKind": "html+mathml",
+          "itersPerSample": 1,
+          "samplesUsPerOp": [
+            97455.4879999996,
+            92766.66399999522,
+            93651.06399999786,
+            88956.33900000394,
+            90671.80799999915,
+            92042.29699999996,
+            87039.77000000305,
+            83921.75200000202,
+            86665.31199999736,
+            88605.45600000478,
+            89638.00600000104,
+            84890.57100000355,
+            88180.52400000306,
+            97115.68599999737,
+            87740.46300000191,
+            89172.8679999942,
+            87780.48800000397,
+            89462.1530000004,
+            88694.65399999899,
+            87686.60999999702,
+            86118.09899999935,
+            84119.28500000067,
+            96153.07799999573,
+            95649.40699999715
+          ],
+          "stats": {
+            "n": 24,
+            "min": 83921.75200000202,
+            "max": 97455.4879999996,
+            "mean": 89757.4100833332,
+            "median": 88825.49650000146,
+            "stddev": 3941.478852750758,
+            "cv": 0.04391257333618898,
+            "mad": 2003.2480000008945,
+            "madPct": 0.02255262372781515,
+            "q1": 87524.89999999852,
+            "q3": 92223.38874999878,
+            "iqr": 4698.4887500002515,
+            "p95": 96971.29479999712,
+            "ciLo": 87740.46300000191,
+            "ciHi": 90840.1515000005
+          },
+          "opsPerSec": 11.258028825090593,
+          "documentsPerSec": null,
+          "equationsPerSec": 5629.014412545296,
+          "outputBytesPerOp": 2039728,
+          "annotationBytesPerOp": 51492,
+          "checksum": "ecabb092ab7c0547"
+        }
+      },
+      "bloodSpeedupVs": {
+        "rust-wasm": {
+          "bloodSpeedupMedian": 2.8436302310399677,
+          "ciLo": 2.803644620473833,
+          "ciHi": 2.8827211344793837,
+          "min": 2.4465640638800727,
+          "max": 3.230297869472316,
+          "madPct": 0.02551191873533775
+        },
+        "katex-mathml": {
+          "bloodSpeedupMedian": 12.76578093291635,
+          "ciLo": 12.57397460209421,
+          "ciHi": 13.00855064073588,
+          "min": 10.98492763515425,
+          "max": 14.057998901100156,
+          "madPct": 0.02968745495988524
+        },
+        "katex-html": {
+          "bloodSpeedupMedian": 58.97038218299827,
+          "ciLo": 57.85930167515603,
+          "ciHi": 59.85484467486241,
+          "min": 49.3261322409694,
+          "max": 62.4390795034391,
+          "madPct": 0.024031082903751482
+        }
+      }
+    },
+    {
+      "id": "formula/pythagoras",
+      "group": "formula",
+      "kind": "math",
+      "description": "single formula (simple): 11 chars of TeX",
+      "units": {
+        "documents": 0,
+        "equations": 1
+      },
+      "inputBytes": 11,
+      "roundOrders": [
+        [
+          "katex-mathml",
+          "katex-html",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood",
+          "outputKind": "mathml",
+          "itersPerSample": 9238,
+          "samplesUsPerOp": [
+            1.5129728296172342,
+            1.4535501190735067,
+            1.4381572851265798,
+            1.4525610521758103,
+            1.4529210868151476,
+            1.4355522840443338,
+            1.438200801038882,
+            1.4677174713146386,
+            1.4667846936564033,
+            1.4295298765963733,
+            1.4473877462657398,
+            1.457797142238284,
+            1.807600454643914,
+            1.9028007144408123,
+            1.5166742801468476,
+            1.4403112145483863,
+            1.4551660532588444,
+            1.4628467200685409,
+            1.4345718770295102,
+            1.4452588222561618,
+            1.4932039402463144,
+            1.4527021000213698,
+            1.4764955618096676,
+            1.4786982030746028
+          ],
+          "stats": {
+            "n": 24,
+            "min": 1.4295298765963733,
+            "max": 1.9028007144408123,
+            "mean": 1.4924775970628295,
+            "median": 1.4543580861661756,
+            "stddev": 0.11488312958272331,
+            "cv": 0.07697477657876498,
+            "mad": 0.015102078372541405,
+            "madPct": 0.010384016506108136,
+            "q1": 1.444021920329218,
+            "q3": 1.4770462221259013,
+            "iqr": 0.033024301796683364,
+            "p95": 1.7639615284693533,
+            "ciLo": 1.4473877462657398,
+            "ciHi": 1.4696711409391043
+          },
+          "opsPerSec": 687588.5722450197,
+          "documentsPerSec": null,
+          "equationsPerSec": 687588.5722450197,
+          "outputBytesPerOp": 276,
+          "annotationBytesPerOp": 65,
+          "checksum": "399930c107da627d"
+        },
+        "rust-wasm": {
+          "label": "Rust math-core",
+          "outputKind": "mathml",
+          "itersPerSample": 4161,
+          "samplesUsPerOp": [
+            3.563260754626292,
+            3.4121509252577966,
+            3.405421292958084,
+            3.3959920692146204,
+            3.3827442922382653,
+            3.451456140351386,
+            3.3962809420815914,
+            3.3560706560929394,
+            3.4339562605147567,
+            3.3684587839457345,
+            3.373021629416239,
+            3.5744715212696923,
+            3.365920932468886,
+            3.403307137708154,
+            3.5404032684463482,
+            3.995412881518782,
+            3.686783946165846,
+            3.3766212448931068,
+            3.4697000720987017,
+            3.4199764479705106,
+            3.769812785388294,
+            3.52618024513356,
+            3.417022110069273,
+            3.95834943523254
+          ],
+          "stats": {
+            "n": 24,
+            "min": 3.3560706560929394,
+            "max": 3.995412881518782,
+            "mean": 3.501782323960891,
+            "median": 3.418499279019892,
+            "stddev": 0.17992732331849856,
+            "cv": 0.051381641310868656,
+            "mad": 0.04775907233890497,
+            "madPct": 0.01397077151135098,
+            "q1": 3.3926801249705316,
+            "q3": 3.5461176399913343,
+            "iqr": 0.15343751502080272,
+            "p95": 3.9300689377559026,
+            "ciLo": 3.396136505648106,
+            "ciHi": 3.52618024513356
+          },
+          "opsPerSec": 292526.02337441687,
+          "documentsPerSec": null,
+          "equationsPerSec": 292526.02337441687,
+          "outputBytesPerOp": 276,
+          "annotationBytesPerOp": 65,
+          "checksum": "399930c107da627d"
+        },
+        "katex-mathml": {
+          "label": "KaTeX mathml",
+          "outputKind": "mathml",
+          "itersPerSample": 1062,
+          "samplesUsPerOp": [
+            13.826438794728096,
+            14.01930790960699,
+            13.980485875706611,
+            13.727088512241059,
+            14.092609227867687,
+            13.770550847454844,
+            14.043609227873004,
+            13.955901129938422,
+            13.781853107345107,
+            13.813588512242442,
+            13.975589453861408,
+            13.912136534838073,
+            14.20826082862552,
+            14.346224105462657,
+            14.231393596987466,
+            15.390738229758501,
+            15.04046327683918,
+            13.80887193973733,
+            14.999661958564193,
+            14.213147834278526,
+            15.672447269299772,
+            14.015015065915012,
+            14.056439736347514,
+            13.650220338981228
+          ],
+          "stats": {
+            "n": 24,
+            "min": 13.650220338981228,
+            "max": 15.672447269299772,
+            "mean": 14.188835138104194,
+            "median": 14.017161487761001,
+            "stddev": 0.5374212852682466,
+            "cv": 0.03787634996371188,
+            "mad": 0.19977966101804245,
+            "madPct": 0.014252504773700356,
+            "q1": 13.823226224106683,
+            "q3": 14.217709274955762,
+            "iqr": 0.39448305084907886,
+            "p95": 15.338196986820602,
+            "ciLo": 13.896890513183495,
+            "ciHi": 14.20826082862552
+          },
+          "opsPerSec": 71341.12001728338,
+          "documentsPerSec": null,
+          "equationsPerSec": 71341.12001728338,
+          "outputBytesPerOp": 303,
+          "annotationBytesPerOp": 65,
+          "checksum": "6caf7a266075f49b"
+        },
+        "katex-html": {
+          "label": "KaTeX html+mathml",
+          "outputKind": "html+mathml",
+          "itersPerSample": 183,
+          "samplesUsPerOp": [
+            81.85342076503134,
+            82.54581967211593,
+            80.963103825152,
+            82.34626229506055,
+            80.14560655736533,
+            80.52895081966169,
+            83.19293989073434,
+            80.33837158470051,
+            82.07739344262868,
+            81.93668852459393,
+            79.90931147543931,
+            82.42318579236705,
+            93.0041475409974,
+            85.22568852457796,
+            79.55936065573935,
+            101.15560655737528,
+            81.67417486338358,
+            84.03173770494391,
+            81.15209289615728,
+            80.77351366120608,
+            96.60400546447227,
+            79.5108524590169,
+            80.89110928963261,
+            80.41518579235255
+          ],
+          "stats": {
+            "n": 24,
+            "min": 79.5108524590169,
+            "max": 101.15560655737528,
+            "mean": 83.4274387522794,
+            "median": 81.76379781420746,
+            "stddev": 5.520795445974915,
+            "cv": 0.06617481644579526,
+            "mad": 1.2917295082003477,
+            "madPct": 0.01579830612975629,
+            "q1": 80.5005095628344,
+            "q3": 82.70759972677052,
+            "iqr": 2.2070901639361296,
+            "p95": 96.06402677595102,
+            "ciLo": 80.74602732240685,
+            "ciHi": 82.42318579236705
+          },
+          "opsPerSec": 12230.3516560264,
+          "documentsPerSec": null,
+          "equationsPerSec": 12230.3516560264,
+          "outputBytesPerOp": 2262,
+          "annotationBytesPerOp": 65,
+          "checksum": "455f2e67aaa022aa"
+        }
+      },
+      "bloodSpeedupVs": {
+        "rust-wasm": {
+          "bloodSpeedupMedian": 2.3557394381598495,
+          "ciLo": 2.3323701496280904,
+          "ciHi": 2.4042705923797585,
+          "min": 1.7885778115803919,
+          "max": 2.773992760149101,
+          "madPct": 0.01887870753739733
+        },
+        "katex-mathml": {
+          "bloodSpeedupMedian": 9.61869247498539,
+          "ciLo": 9.474150226275578,
+          "ciHi": 9.69950078896519,
+          "min": 7.539530543890231,
+          "max": 10.685703252393484,
+          "madPct": 0.018058224198880896
+        },
+        "katex-html": {
+          "bloodSpeedupMedian": 56.026751161653536,
+          "ciLo": 54.78588041977476,
+          "ciHi": 56.568858065302734,
+          "min": 44.78960296671097,
+          "max": 70.23177042268112,
+          "madPct": 0.022584534298263303
+        }
+      }
+    },
+    {
+      "id": "formula/quadratic",
+      "group": "formula",
+      "kind": "math",
+      "description": "single formula (medium): 32 chars of TeX",
+      "units": {
+        "documents": 0,
+        "equations": 1
+      },
+      "inputBytes": 32,
+      "roundOrders": [
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood",
+          "outputKind": "mathml",
+          "itersPerSample": 6037,
+          "samplesUsPerOp": [
+            2.316448070233588,
+            2.3215862183206903,
+            2.449148583733895,
+            2.302348186184605,
+            2.403577936060826,
+            2.31696090773572,
+            2.737496604273828,
+            2.390600132516828,
+            2.423685439787828,
+            2.436965380155797,
+            2.64486350836446,
+            2.384150902766324,
+            2.7618076859365783,
+            2.2923723703819308,
+            2.319556567831907,
+            2.255534702667003,
+            2.3263293026344316,
+            2.363615040582748,
+            2.306022527745084,
+            2.338482358787748,
+            2.4271689580922042,
+            2.272153718733511,
+            2.306454033461296,
+            2.333852078847866
+          ],
+          "stats": {
+            "n": 24,
+            "min": 2.255534702667003,
+            "max": 2.7618076859365783,
+            "mean": 2.392965883993196,
+            "median": 2.336167218817807,
+            "stddev": 0.1361484981994186,
+            "cv": 0.0568952942915444,
+            "mad": 0.045889266192196576,
+            "madPct": 0.019642971540118757,
+            "q1": 2.313949561040515,
+            "q3": 2.424556319363922,
+            "iqr": 0.11060675832340694,
+            "p95": 2.7236016398874225,
+            "ciLo": 2.31696090773572,
+            "ciHi": 2.403577936060826
+          },
+          "opsPerSec": 428051.55039631086,
+          "documentsPerSec": null,
+          "equationsPerSec": 428051.55039631086,
+          "outputBytesPerOp": 411,
+          "annotationBytesPerOp": 86,
+          "checksum": "c5c7b88aebd59474"
+        },
+        "rust-wasm": {
+          "label": "Rust math-core",
+          "outputKind": "mathml",
+          "itersPerSample": 2203,
+          "samplesUsPerOp": [
+            6.4588370403976185,
+            6.694165683159026,
+            7.371714026325805,
+            6.387854289607158,
+            6.417078983205361,
+            6.394680435770449,
+            6.369949614163753,
+            6.380441216522194,
+            6.4844598275106184,
+            6.721289151157829,
+            6.415773490695759,
+            6.676083522470898,
+            7.989384929639465,
+            7.450418974125419,
+            6.399269178395304,
+            6.401302315025185,
+            6.539566046301367,
+            6.419066273266681,
+            6.475295960052828,
+            6.42860735360827,
+            6.379340898774383,
+            6.345472991373728,
+            6.3895188379490655,
+            6.398937358146842
+          ],
+          "stats": {
+            "n": 24,
+            "min": 6.345472991373728,
+            "max": 7.989384929639465,
+            "mean": 6.5995211832352085,
+            "median": 6.418072628236021,
+            "stddev": 0.41319363069312665,
+            "cv": 0.06260963776323109,
+            "mad": 0.0397480708116178,
+            "madPct": 0.006193147555973106,
+            "q1": 6.393390036315103,
+            "q3": 6.5736954153437495,
+            "iqr": 0.1803053790286464,
+            "p95": 7.438613231955477,
+            "ciLo": 6.396970659329772,
+            "ciHi": 6.50754555152032
+          },
+          "opsPerSec": 155810.01617222984,
+          "documentsPerSec": null,
+          "equationsPerSec": 155810.01617222984,
+          "outputBytesPerOp": 433,
+          "annotationBytesPerOp": 86,
+          "checksum": "9f18b6ae61143636"
+        },
+        "katex-mathml": {
+          "label": "KaTeX mathml",
+          "outputKind": "mathml",
+          "itersPerSample": 578,
+          "samplesUsPerOp": [
+            25.193333910034156,
+            27.71825778546973,
+            29.243802768165697,
+            25.721164359861667,
+            27.939956747409852,
+            25.37847577854695,
+            28.788029411774424,
+            26.036759515575522,
+            26.744948096883427,
+            25.667013840827,
+            27.11214705882302,
+            30.175197231835565,
+            25.874949826986935,
+            25.745380622828034,
+            25.47499134947631,
+            24.809200692046545,
+            26.63553806227651,
+            24.74232698961878,
+            24.75853460207394,
+            25.055079584773395,
+            24.85345328720343,
+            25.434655709353585,
+            25.597124567476325,
+            24.781050173014684
+          ],
+          "stats": {
+            "n": 24,
+            "min": 24.74232698961878,
+            "max": 30.175197231835565,
+            "mean": 26.228390498847315,
+            "median": 25.694089100344335,
+            "stddev": 1.527808662591441,
+            "cv": 0.05825018743176732,
+            "mad": 0.8627621107193484,
+            "madPct": 0.03357823300720889,
+            "q1": 25.158770328718965,
+            "q3": 26.836747837368325,
+            "iqr": 1.6779775086493594,
+            "p95": 29.175436764707005,
+            "ciLo": 25.31399480969387,
+            "ciHi": 26.63553806227651
+          },
+          "opsPerSec": 38919.45715976359,
+          "documentsPerSec": null,
+          "equationsPerSec": 38919.45715976359,
+          "outputBytesPerOp": 438,
+          "annotationBytesPerOp": 86,
+          "checksum": "a13b2769f102b8f9"
+        },
+        "katex-html": {
+          "label": "KaTeX html+mathml",
+          "outputKind": "html+mathml",
+          "itersPerSample": 111,
+          "samplesUsPerOp": [
+            136.52211711706587,
+            138.98072072071693,
+            140.10121621620718,
+            137.12876576578677,
+            133.66916216215063,
+            133.01604504502737,
+            153.0953963963773,
+            157.53792792797006,
+            148.03025225220145,
+            146.54085585586088,
+            142.1177297297536,
+            146.98584684686526,
+            142.02395495495847,
+            133.07046846845574,
+            131.8379639639904,
+            135.5605765765922,
+            140.95598198194216,
+            133.4012702702878,
+            135.4960450450423,
+            131.60237837835848,
+            140.71616216215017,
+            138.69297297296234,
+            136.31885585582003,
+            135.15764864860103
+          ],
+          "stats": {
+            "n": 24,
+            "min": 131.60237837835848,
+            "max": 157.53792792797006,
+            "mean": 139.52334647146435,
+            "median": 137.91086936937455,
+            "stddev": 6.780212284983781,
+            "cv": 0.04859553943089006,
+            "mad": 4.159972972981478,
+            "madPct": 0.03016421397387892,
+            "q1": 134.78552702698843,
+            "q3": 142.04739864865724,
+            "iqr": 7.261871621668803,
+            "p95": 152.33562477475093,
+            "ciLo": 135.4960450450423,
+            "ciHi": 140.95598198194216
+          },
+          "opsPerSec": 7251.060083753391,
+          "documentsPerSec": null,
+          "equationsPerSec": 7251.060083753391,
+          "outputBytesPerOp": 3844,
+          "annotationBytesPerOp": 86,
+          "checksum": "6de0959b5a9c68c3"
+        }
+      },
+      "bloodSpeedupVs": {
+        "rust-wasm": {
+          "bloodSpeedupMedian": 2.765110579435879,
+          "ciLo": 2.7287877394164717,
+          "ciHi": 2.80019335803143,
+          "min": 2.326925119913893,
+          "max": 3.2500910717590394,
+          "madPct": 0.017237292368117274
+        },
+        "katex-mathml": {
+          "bloodSpeedupMedian": 10.968022724308273,
+          "ciLo": 10.714247849943911,
+          "ciHi": 11.171709176832264,
+          "min": 9.368845614683803,
+          "max": 12.656580251201115,
+          "madPct": 0.02793575374003738
+        },
+        "katex-html": {
+          "bloodSpeedupMedian": 58.403352851320584,
+          "ciLo": 57.20404925478766,
+          "ciHi": 59.86455278893241,
+          "min": 51.42427391963594,
+          "max": 65.89890370419828,
+          "madPct": 0.02934003295086572
+        }
+      }
+    },
+    {
+      "id": "formula/fourier-transform",
+      "group": "formula",
+      "kind": "math",
+      "description": "single formula (complex): 62 chars of TeX",
+      "units": {
+        "documents": 0,
+        "equations": 1
+      },
+      "inputBytes": 62,
+      "roundOrders": [
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm",
+          "blood"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood",
+          "outputKind": "mathml",
+          "itersPerSample": 3763,
+          "samplesUsPerOp": [
+            3.7922128620782707,
+            3.708429710339259,
+            3.7157169811316932,
+            5.954869519001802,
+            3.8011745947385056,
+            3.7112997608279925,
+            3.8025694924288898,
+            3.791256710073038,
+            3.7309356896119987,
+            3.8059351581178253,
+            3.6295963327139957,
+            3.666117459473199,
+            4.429579059261705,
+            3.762182567101149,
+            3.7331161307469958,
+            3.755052351848536,
+            3.950121711401489,
+            4.426165559397184,
+            4.156655859685504,
+            3.876182035609508,
+            3.7953064044658875,
+            4.036644432634198,
+            3.7063661971843005,
+            3.7556117459508083
+          ],
+          "stats": {
+            "n": 24,
+            "min": 3.6295963327139957,
+            "max": 5.954869519001802,
+            "mean": 3.9372124302426545,
+            "median": 3.7917347860756543,
+            "stddev": 0.479381760858718,
+            "cv": 0.12175664111402117,
+            "mad": 0.07822641509581141,
+            "madPct": 0.020630771799515463,
+            "q1": 3.727131012491922,
+            "q3": 3.8946669545575032,
+            "iqr": 0.1675359420655811,
+            "p95": 4.429067034282027,
+            "ciLo": 3.7440842412977657,
+            "ciHi": 3.8059351581178253
+          },
+          "opsPerSec": 263731.5256521339,
+          "documentsPerSec": null,
+          "equationsPerSec": 263731.5256521339,
+          "outputBytesPerOp": 797,
+          "annotationBytesPerOp": 116,
+          "checksum": "f1e6bc73c0f5dec5"
+        },
+        "rust-wasm": {
+          "label": "Rust math-core",
+          "outputKind": "mathml",
+          "itersPerSample": 1303,
+          "samplesUsPerOp": [
+            10.944573292405082,
+            10.835571757483848,
+            13.503426707600818,
+            10.933469685337935,
+            11.64247582501669,
+            12.320801995393815,
+            10.758980813506167,
+            10.802801227926903,
+            11.55410514198001,
+            10.782132770531831,
+            10.79433614734808,
+            10.772837298546637,
+            10.802517267850357,
+            10.782909439751595,
+            10.818740598617426,
+            10.750392171911553,
+            11.596956254801562,
+            11.284524174971779,
+            11.100123561018147,
+            10.78412432846242,
+            12.487801995391242,
+            12.814327705296737,
+            11.571066769001936,
+            10.793727551811092
+          ],
+          "stats": {
+            "n": 24,
+            "min": 10.750392171911553,
+            "max": 13.503426707600818,
+            "mean": 11.301363520081821,
+            "median": 10.88452072141089,
+            "stddev": 0.7625443918116781,
+            "cv": 0.06747366284224766,
+            "mad": 0.11861166538448842,
+            "madPct": 0.010897279578986695,
+            "q1": 10.791326745973924,
+            "q3": 11.577539140451842,
+            "iqr": 0.7862123944779178,
+            "p95": 12.765348848810913,
+            "ciLo": 10.79433614734808,
+            "ciHi": 11.55410514198001
+          },
+          "opsPerSec": 91873.59054155729,
+          "documentsPerSec": null,
+          "equationsPerSec": 91873.59054155729,
+          "outputBytesPerOp": 755,
+          "annotationBytesPerOp": 116,
+          "checksum": "e5776e6a22ad86dd"
+        },
+        "katex-mathml": {
+          "label": "KaTeX mathml",
+          "outputKind": "mathml",
+          "itersPerSample": 210,
+          "samplesUsPerOp": [
+            77.11705238096849,
+            67.46110476188257,
+            66.33025238095018,
+            68.88774761907935,
+            76.74825714285751,
+            69.06303333338916,
+            73.17627142855643,
+            68.33599047621689,
+            67.43070952382239,
+            65.78508095242016,
+            65.73026190474462,
+            65.72816190476131,
+            69.82227619051368,
+            67.71414761904106,
+            67.1231285714644,
+            67.30729047620636,
+            73.87000952384412,
+            78.85514285714764,
+            69.9670714285319,
+            66.43736190474425,
+            71.48689523809091,
+            92.7433190476482,
+            77.65334761899707,
+            66.8092523809589
+          ],
+          "stats": {
+            "n": 24,
+            "min": 65.72816190476131,
+            "max": 92.7433190476482,
+            "mean": 70.89929861111823,
+            "median": 68.61186904764813,
+            "stddev": 6.212208305343558,
+            "cv": 0.08762016588369151,
+            "mad": 2.22806190480091,
+            "madPct": 0.03247341802121164,
+            "q1": 67.04465952383802,
+            "q3": 73.34970595237836,
+            "iqr": 6.3050464285403365,
+            "p95": 78.67487357142505,
+            "ciLo": 67.30729047620636,
+            "ciHi": 71.48689523809091
+          },
+          "opsPerSec": 14574.737780507641,
+          "documentsPerSec": null,
+          "equationsPerSec": 14574.737780507641,
+          "outputBytesPerOp": 727,
+          "annotationBytesPerOp": 116,
+          "checksum": "c990221d50dbed10"
+        },
+        "katex-html": {
+          "label": "KaTeX html+mathml",
+          "outputKind": "html+mathml",
+          "itersPerSample": 76,
+          "samplesUsPerOp": [
+            240.34107894735106,
+            195.90440789474277,
+            200.92769736842646,
+            225.02477631582892,
+            328.47342105263743,
+            210.77063157894085,
+            199.61786842108458,
+            198.2252368420871,
+            201.94396052638217,
+            194.18484210511548,
+            199.56223684206824,
+            199.23661842097462,
+            208.93782894735955,
+            200.58825000006962,
+            197.24548684213292,
+            244.87634210527176,
+            221.2351315789228,
+            207.48430263158394,
+            199.13061842108667,
+            201.21456578942198,
+            200.49043421060657,
+            211.44994736842867,
+            202.6114078948204,
+            196.35367105250847
+          ],
+          "stats": {
+            "n": 24,
+            "min": 194.18484210511548,
+            "max": 328.47342105263743,
+            "mean": 211.90961513157723,
+            "median": 201.07113157892422,
+            "stddev": 28.20158158178126,
+            "cv": 0.13308306734581418,
+            "mad": 4.271552631603527,
+            "madPct": 0.02124398762796469,
+            "q1": 199.21011842100262,
+            "q3": 210.9404605263128,
+            "iqr": 11.730342105310172,
+            "p95": 244.19605263158365,
+            "ciLo": 199.56223684206824,
+            "ciHi": 208.93782894735955
+          },
+          "opsPerSec": 4973.364361892403,
+          "documentsPerSec": null,
+          "equationsPerSec": 4973.364361892403,
+          "outputBytesPerOp": 4011,
+          "annotationBytesPerOp": 116,
+          "checksum": "2d2726127e41fa2b"
+        }
+      },
+      "bloodSpeedupVs": {
+        "rust-wasm": {
+          "bloodSpeedupMedian": 2.892055339212508,
+          "ciLo": 2.849398511903666,
+          "ciHi": 2.99935525746898,
+          "min": 1.8360552906238459,
+          "max": 3.634137577261896,
+          "madPct": 0.03316428271468163
+        },
+        "katex-mathml": {
+          "bloodSpeedupMedian": 18.011630892057443,
+          "ciLo": 17.869599821725842,
+          "ciHi": 18.445988908908618,
+          "min": 11.56830513233929,
+          "max": 22.97535009471384,
+          "madPct": 0.03570702942193536
+        },
+        "katex-html": {
+          "bloodSpeedupMedian": 52.83173427655294,
+          "ciLo": 52.332671883325446,
+          "ciHi": 54.50559099613523,
+          "min": 37.78836389240468,
+          "max": 86.4136631627767,
+          "madPct": 0.03145661616028412
+        }
+      }
+    },
+    {
+      "id": "formula/generic-5x5",
+      "group": "formula",
+      "kind": "math",
+      "description": "single formula (matrix): 144 chars of TeX",
+      "units": {
+        "documents": 0,
+        "equations": 1
+      },
+      "inputBytes": 144,
+      "roundOrders": [
+        [
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "blood",
+          "katex-html"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood",
+          "outputKind": "mathml",
+          "itersPerSample": 2304,
+          "samplesUsPerOp": [
+            6.9379752604150875,
+            6.150229166665768,
+            6.395840277775733,
+            6.188908854160975,
+            6.189413194445276,
+            6.14946354166553,
+            6.156638454860462,
+            6.338170572917079,
+            6.21391232639073,
+            6.161839409723295,
+            7.192283854168282,
+            6.227819010411571,
+            7.061715711800944,
+            7.947320312496231,
+            6.3287083333357765,
+            6.49826909722151,
+            6.44193012153159,
+            6.880257812503664,
+            7.82745442708372,
+            6.443486545139067,
+            6.283618923614792,
+            6.190408854163504,
+            6.36892317708594,
+            7.329165364581058
+          ],
+          "stats": {
+            "n": 24,
+            "min": 6.14946354166553,
+            "max": 7.947320312496231,
+            "mean": 6.579323025173234,
+            "median": 6.353546875001509,
+            "stddev": 0.5350338036936307,
+            "cv": 0.08132049477530301,
+            "mad": 0.16438585069838352,
+            "madPct": 0.025873083795945783,
+            "q1": 6.190159939233947,
+            "q3": 6.89468717448152,
+            "iqr": 0.7045272352475731,
+            "p95": 7.7527110677083195,
+            "ciLo": 6.21391232639073,
+            "ciHi": 6.6249269585534245
+          },
+          "opsPerSec": 157392.40138993427,
+          "documentsPerSec": null,
+          "equationsPerSec": 157392.40138993427,
+          "outputBytesPerOp": 1243,
+          "annotationBytesPerOp": 246,
+          "checksum": "05207c24f5d9ec10"
+        },
+        "rust-wasm": {
+          "label": "Rust math-core",
+          "outputKind": "mathml",
+          "itersPerSample": 793,
+          "samplesUsPerOp": [
+            23.14643127365378,
+            18.624691046655624,
+            24.301297604042507,
+            18.38740731400413,
+            18.36114123581881,
+            18.23565825976095,
+            18.446711223192416,
+            18.532017654480065,
+            18.518018915500285,
+            18.35994073140249,
+            18.68754476670694,
+            19.933781841108317,
+            18.515770491811566,
+            18.455543505662963,
+            18.221809583856146,
+            30.20328751576989,
+            20.28774274904357,
+            18.232524590164513,
+            18.973078184120602,
+            18.37148802017063,
+            18.481292559897106,
+            18.845472887766455,
+            18.396706179065205,
+            18.466041614133413
+          ],
+          "stats": {
+            "n": 24,
+            "min": 18.221809583856146,
+            "max": 30.20328751576989,
+            "mean": 19.541058322824515,
+            "median": 18.498531525854336,
+            "stddev": 2.7358424136211905,
+            "cv": 0.14000482309730627,
+            "mad": 0.13799054224368668,
+            "madPct": 0.007459540345179574,
+            "q1": 18.383427490545756,
+            "q3": 18.877374211854992,
+            "iqr": 0.49394672130923567,
+            "p95": 24.128067654484195,
+            "ciLo": 18.417059268598273,
+            "ciHi": 18.68754476670694
+          },
+          "opsPerSec": 54058.34504227308,
+          "documentsPerSec": null,
+          "equationsPerSec": 54058.34504227308,
+          "outputBytesPerOp": 1225,
+          "annotationBytesPerOp": 246,
+          "checksum": "d28edc8cb6d5bb88"
+        },
+        "katex-mathml": {
+          "label": "KaTeX mathml",
+          "outputKind": "mathml",
+          "itersPerSample": 100,
+          "samplesUsPerOp": [
+            145.3139899999951,
+            153.80383000010625,
+            142.8336099999433,
+            142.73702999998932,
+            147.18894000005093,
+            148.02992000011727,
+            143.27814999996917,
+            144.2649199999869,
+            145.51628000001074,
+            156.03063999995356,
+            141.07660000008764,
+            151.63312999997288,
+            146.4409300000989,
+            146.18344000002253,
+            142.95744999995804,
+            213.45325999995111,
+            156.0786299999745,
+            151.15792999989935,
+            155.11089999999967,
+            147.88293999998132,
+            144.05150999999023,
+            147.81792000008863,
+            147.70080999995116,
+            144.53131999995094
+          ],
+          "stats": {
+            "n": 24,
+            "min": 141.07660000008764,
+            "max": 213.45325999995111,
+            "mean": 150.21142000000205,
+            "median": 146.8149350000749,
+            "stddev": 14.16589061773576,
+            "cv": 0.09430634912935093,
+            "mad": 3.150105000095209,
+            "madPct": 0.02145629802644807,
+            "q1": 144.21156749998772,
+            "q3": 151.27672999991773,
+            "iqr": 7.065162499930011,
+            "p95": 156.07143149997137,
+            "ciLo": 144.53131999995094,
+            "ciHi": 149.487924999994
+          },
+          "opsPerSec": 6811.296139588862,
+          "documentsPerSec": null,
+          "equationsPerSec": 6811.296139588862,
+          "outputBytesPerOp": 2578,
+          "annotationBytesPerOp": 246,
+          "checksum": "83d0067947574d56"
+        },
+        "katex-html": {
+          "label": "KaTeX html+mathml",
+          "outputKind": "html+mathml",
+          "itersPerSample": 29,
+          "samplesUsPerOp": [
+            544.0065517242805,
+            543.6707586205588,
+            532.8430689656544,
+            537.1702068966034,
+            543.3501379312505,
+            523.9089655174055,
+            556.5710000002331,
+            572.2972413791938,
+            520.6804482757058,
+            531.0410689652881,
+            558.310448275859,
+            543.52220689631,
+            583.1487586205938,
+            572.8005862068223,
+            522.7930344824864,
+            530.2958620691086,
+            663.6642413790908,
+            740.2222413792484,
+            639.3987586207944,
+            550.6967931036469,
+            542.1720344828169,
+            527.7168275858677,
+            535.8183103450975,
+            551.6433793106036
+          ],
+          "stats": {
+            "n": 24,
+            "min": 520.6804482757058,
+            "max": 740.2222413792484,
+            "mean": 561.1559554597717,
+            "median": 543.5964827584344,
+            "stddev": 51.39316817533978,
+            "cv": 0.09158446537956072,
+            "mad": 13.137568965562252,
+            "madPct": 0.02416786970161538,
+            "q1": 532.3925689655629,
+            "q3": 561.8071465516928,
+            "iqr": 29.414577586129894,
+            "p95": 660.0244189653463,
+            "ciLo": 535.8183103450975,
+            "ciHi": 557.4407241380461
+          },
+          "opsPerSec": 1839.5998350202426,
+          "documentsPerSec": null,
+          "equationsPerSec": 1839.5998350202426,
+          "outputBytesPerOp": 13557,
+          "annotationBytesPerOp": 246,
+          "checksum": "60c278893a068be4"
+        }
+      },
+      "bloodSpeedupVs": {
+        "rust-wasm": {
+          "bloodSpeedupMedian": 2.9659731299504073,
+          "ciLo": 2.879230424931224,
+          "ciHi": 2.9962310371870786,
+          "min": 2.3222347634137486,
+          "max": 4.647897319100563,
+          "madPct": 0.033976015319737755
+        },
+        "katex-mathml": {
+          "bloodSpeedupMedian": 23.007061839751024,
+          "ciLo": 22.27926537610405,
+          "ciHi": 23.78075842991812,
+          "min": 18.394054127926136,
+          "max": 32.847710183503814,
+          "madPct": 0.045685959188769436
+        },
+        "katex-html": {
+          "bloodSpeedupMedian": 85.22168647827604,
+          "ciLo": 82.60659315404558,
+          "ciHi": 86.79562416490413,
+          "min": 72.07468224303989,
+          "max": 107.58641050252857,
+          "madPct": 0.030848214384969617
+        }
+      }
+    },
+    {
+      "id": "article/small",
+      "group": "article",
+      "kind": "document",
+      "description": "LaTeX article \"small\"",
+      "units": {
+        "documents": 1,
+        "equations": 24
+      },
+      "inputBytes": 4483,
+      "documentStats": {
+        "sections": 3,
+        "subsections": 0,
+        "paragraphs": 9,
+        "inline": 18,
+        "display": 6,
+        "equations": 24
+      },
+      "roundOrders": [
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm",
+          "blood"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood",
+          "outputKind": "mathml",
+          "itersPerSample": 637,
+          "samplesUsPerOp": [
+            97.67311773941124,
+            68.66020094191643,
+            69.63505494504531,
+            74.50605808477903,
+            78.39684301411702,
+            69.42684301411846,
+            77.67466248037385,
+            69.125505494505,
+            68.57897959182348,
+            68.13567817895388,
+            69.08439246468316,
+            74.4323092621526,
+            73.26816326528832,
+            68.82592935634673,
+            73.18961695447935,
+            68.93377864991572,
+            73.29645839873339,
+            71.52075196233571,
+            68.3150423861873,
+            71.64717425430597,
+            68.19306907378443,
+            68.09627786498488,
+            69.94685243327316,
+            67.45807064364166
+          ],
+          "stats": {
+            "n": 24,
+            "min": 67.45807064364166,
+            "max": 97.67311773941124,
+            "mean": 72.00086793563149,
+            "median": 69.5309489795819,
+            "stddev": 6.268919430482408,
+            "cv": 0.08706727585682437,
+            "mad": 1.4149709576125105,
+            "madPct": 0.020350232211385804,
+            "q1": 68.63989560439319,
+            "q3": 73.27523704864959,
+            "iqr": 4.635341444256397,
+            "p95": 78.28851593405555,
+            "ciLo": 68.82592935634673,
+            "ciHi": 72.45766875979714
+          },
+          "opsPerSec": 14382.08473601669,
+          "documentsPerSec": 14382.08473601669,
+          "equationsPerSec": 345170.0336644006,
+          "outputBytesPerOp": 19055,
+          "annotationBytesPerOp": 2361,
+          "checksum": "cc15350532fc354d"
+        },
+        "rust-wasm": {
+          "label": "Rust math-core",
+          "outputKind": "mathml",
+          "itersPerSample": 216,
+          "samplesUsPerOp": [
+            236.37704166672106,
+            218.8014490740763,
+            204.6516296295859,
+            202.8180277777412,
+            276.64488888890276,
+            234.00618055556723,
+            210.02279166667128,
+            215.4931157407797,
+            219.562050925931,
+            204.00563888890449,
+            216.98779166669095,
+            219.78117129630712,
+            202.9749398148447,
+            205.2111990740539,
+            205.39525462966898,
+            205.60454166668393,
+            216.0911898148091,
+            222.77162962961518,
+            216.84177777778703,
+            206.03201388891006,
+            208.23005092595983,
+            205.0574861111306,
+            209.1665416666257,
+            206.0713425926224
+          ],
+          "stats": {
+            "n": 24,
+            "min": 202.8180277777412,
+            "max": 276.64488888890276,
+            "mean": 215.3583227237746,
+            "median": 209.5946666666485,
+            "stddev": 16.02100402654387,
+            "cv": 0.07439231427843594,
+            "mad": 6.197486111145906,
+            "madPct": 0.029568911316826336,
+            "q1": 205.3492407407652,
+            "q3": 218.99159953703997,
+            "iqr": 13.642358796274777,
+            "p95": 236.02141250004797,
+            "ciLo": 205.71090694447437,
+            "ciHi": 216.98779166669095
+          },
+          "opsPerSec": 4771.113768798602,
+          "documentsPerSec": 4771.113768798602,
+          "equationsPerSec": 114506.73045116646,
+          "outputBytesPerOp": 15487,
+          "annotationBytesPerOp": 2349,
+          "checksum": "56e7df2d575398fe"
+        },
+        "katex-mathml": {
+          "label": "KaTeX mathml",
+          "outputKind": "mathml",
+          "itersPerSample": 47,
+          "samplesUsPerOp": [
+            925.1134893615442,
+            1048.827957446771,
+            939.2062553190353,
+            934.6751702127066,
+            915.7692553191272,
+            885.2901914893239,
+            998.088106382985,
+            891.200936170285,
+            875.2030851062451,
+            874.596170212905,
+            942.2922978726305,
+            1025.5252127659487,
+            941.3300425534388,
+            909.4443191489962,
+            969.3614893618901,
+            1009.8993404256925,
+            983.3487659575729,
+            998.6346595743522,
+            882.8961063830301,
+            998.3212978723385,
+            875.6959148935919,
+            872.7925531916009,
+            880.2982127659909,
+            876.4464680849762
+          ],
+          "stats": {
+            "n": 24,
+            "min": 872.7925531916009,
+            "max": 1048.827957446771,
+            "mean": 935.5940540780408,
+            "median": 929.8943297871253,
+            "stddev": 55.82512221998754,
+            "cv": 0.05966810282371781,
+            "mad": 51.52198936164177,
+            "madPct": 0.05540628403814051,
+            "q1": 882.2466329787703,
+            "q3": 987.033601063926,
+            "iqr": 104.78696808515565,
+            "p95": 1023.1813319149103,
+            "ciLo": 885.7380898936676,
+            "ciHi": 969.3614893618901
+          },
+          "opsPerSec": 1075.3910073082427,
+          "documentsPerSec": 1075.3910073082427,
+          "equationsPerSec": 25809.384175397827,
+          "outputBytesPerOp": 16478,
+          "annotationBytesPerOp": 2349,
+          "checksum": "15756ce6d091ba64"
+        },
+        "katex-html": {
+          "label": "KaTeX html+mathml",
+          "outputKind": "html+mathml",
+          "itersPerSample": 11,
+          "samplesUsPerOp": [
+            4374.831818181767,
+            3990.659181818377,
+            4058.5591818182197,
+            4244.993909091466,
+            4046.976454545405,
+            4991.1064545449335,
+            3739.708090908772,
+            4241.900818181668,
+            3848.3203636358003,
+            3881.6078181817747,
+            3827.798909090978,
+            3961.09154545411,
+            4234.740090908334,
+            3860.9788181823787,
+            4480.787363636244,
+            4061.9766363630665,
+            4128.811000000993,
+            4206.241636363715,
+            3840.5038181822006,
+            3790.2808181825094,
+            3767.516909090442,
+            3828.4719999990725,
+            4100.662363636233,
+            3912.2283636362145
+          ],
+          "stats": {
+            "n": 24,
+            "min": 3739.708090908772,
+            "max": 4991.1064545449335,
+            "mean": 4059.1980984847783,
+            "median": 4018.817818181891,
+            "stddev": 282.70217991905724,
+            "cv": 0.06964483453630524,
+            "mad": 182.86890909075714,
+            "madPct": 0.04550315972608254,
+            "q1": 3846.3662272724005,
+            "q3": 4213.36624999987,
+            "iqr": 367.0000227274695,
+            "p95": 4464.894031818072,
+            "ciLo": 3860.9788181823787,
+            "ciHi": 4128.811000000993
+          },
+          "opsPerSec": 248.82939342903555,
+          "documentsPerSec": 248.82939342903555,
+          "equationsPerSec": 5971.905442296853,
+          "outputBytesPerOp": 92003,
+          "annotationBytesPerOp": 2349,
+          "checksum": "a162191b19beb2ff"
+        }
+      },
+      "bloodSpeedupVs": {
+        "rust-wasm": {
+          "bloodSpeedupMedian": 2.9922363831013614,
+          "ciLo": 2.9504731133458346,
+          "ciHi": 3.1147831016504313,
+          "min": 2.420082896272109,
+          "max": 3.5287758824559674,
+          "madPct": 0.041395231276471135
+        },
+        "katex-mathml": {
+          "bloodSpeedupMedian": 12.908197676132653,
+          "ciLo": 12.836096940516768,
+          "ciHi": 13.352254235068205,
+          "min": 9.471526155535626,
+          "max": 15.275631924439521,
+          "madPct": 0.025537176805384986
+        },
+        "katex-html": {
+          "bloodSpeedupMedian": 56.649546618085864,
+          "ciLo": 55.812560718179995,
+          "ciHi": 58.12186866732742,
+          "min": 44.790541342743644,
+          "max": 71.89015426684395,
+          "madPct": 0.027414625614983257
+        }
+      }
+    },
+    {
+      "id": "article/medium",
+      "group": "article",
+      "kind": "document",
+      "description": "LaTeX article \"medium\"",
+      "units": {
+        "documents": 1,
+        "equations": 360
+      },
+      "inputBytes": 60750,
+      "documentStats": {
+        "sections": 8,
+        "subsections": 16,
+        "paragraphs": 96,
+        "inline": 288,
+        "display": 72,
+        "equations": 360
+      },
+      "roundOrders": [
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood",
+          "outputKind": "mathml",
+          "itersPerSample": 42,
+          "samplesUsPerOp": [
+            1527.6739761902718,
+            921.8406904761823,
+            1399.901499999812,
+            992.5401428571647,
+            1086.9169285714245,
+            980.5391428571533,
+            907.4287380953181,
+            913.8210238095435,
+            933.3779523810899,
+            910.0827857141018,
+            911.3850000001203,
+            923.2731428571806,
+            933.9065714285382,
+            926.285976190619,
+            1094.338547618896,
+            927.075571428369,
+            907.5775714286249,
+            910.7230238095369,
+            920.6355714285608,
+            905.4640476190668,
+            907.0100714286257,
+            908.6402857141193,
+            925.8840476191142,
+            1015.2103333332758
+          ],
+          "stats": {
+            "n": 24,
+            "min": 905.4640476190668,
+            "max": 1527.6739761902718,
+            "mean": 987.1471934523628,
+            "median": 924.5785952381474,
+            "stddev": 157.31991526582675,
+            "cv": 0.15936824448199033,
+            "mad": 15.21705952403687,
+            "madPct": 0.01645837314686844,
+            "q1": 910.5629642856782,
+            "q3": 983.5393928571561,
+            "iqr": 72.97642857147798,
+            "p95": 1354.067057142674,
+            "ciLo": 912.5947372024496,
+            "ciHi": 933.9065714285382
+          },
+          "opsPerSec": 1081.5738166017418,
+          "documentsPerSec": 1081.5738166017418,
+          "equationsPerSec": 389366.573976627,
+          "outputBytesPerOp": 231176,
+          "annotationBytesPerOp": 33994,
+          "checksum": "4862fb8017918069"
+        },
+        "rust-wasm": {
+          "label": "Rust math-core",
+          "outputKind": "mathml",
+          "itersPerSample": 15,
+          "samplesUsPerOp": [
+            2968.6509999999544,
+            3014.236399999936,
+            2979.8562000001157,
+            3065.093133333721,
+            2982.7181999998475,
+            3087.1200000003832,
+            2975.5025999998907,
+            2956.984999999986,
+            3018.76826666703,
+            2947.5852000003215,
+            3297.9401333335168,
+            2957.597400000668,
+            2985.0766666670097,
+            2957.8379333329694,
+            3410.9288000006927,
+            2970.5478666670388,
+            2970.5772666668054,
+            3339.461800000087,
+            3199.105466666515,
+            3263.563866666906,
+            2978.570999999647,
+            2966.5256666669543,
+            3146.8875333327255,
+            3362.176666665861
+          ],
+          "stats": {
+            "n": 24,
+            "min": 2947.5852000003215,
+            "max": 3410.9288000006927,
+            "mean": 3075.1380861111916,
+            "median": 2983.8974333334286,
+            "stddev": 151.16969544955296,
+            "cv": 0.049158669047191184,
+            "mad": 28.62569999997504,
+            "madPct": 0.009593392748756834,
+            "q1": 2970.0736500002677,
+            "q3": 3159.942016666173,
+            "iqr": 189.86836666590534,
+            "p95": 3358.769436665995,
+            "ciLo": 2970.5772666668054,
+            "ciHi": 3087.1200000003832
+          },
+          "opsPerSec": 335.13216266380203,
+          "documentsPerSec": 335.13216266380203,
+          "equationsPerSec": 120647.57855896873,
+          "outputBytesPerOp": 221798,
+          "annotationBytesPerOp": 33814,
+          "checksum": "ca23c0074cb180c7"
+        },
+        "katex-mathml": {
+          "label": "KaTeX mathml",
+          "outputKind": "mathml",
+          "itersPerSample": 4,
+          "samplesUsPerOp": [
+            14993.11624999973,
+            13553.46025000108,
+            13155.624250000983,
+            13285.226500000135,
+            13489.15124999985,
+            15228.92900000079,
+            12910.52375000072,
+            21535.02925000066,
+            12780.605749998358,
+            14701.758500003052,
+            13246.079749998898,
+            13045.2257500001,
+            13210.05674999833,
+            13726.258999999118,
+            14314.594999999827,
+            21538.375500000257,
+            12429.83599999934,
+            13589.868999999453,
+            14273.267000000487,
+            13960.062999998627,
+            12840.89225000207,
+            15063.29100000221,
+            16499.979000000167,
+            14544.133250001323
+          ],
+          "stats": {
+            "n": 24,
+            "min": 12429.83599999934,
+            "max": 21538.375500000257,
+            "mean": 14496.472791666898,
+            "median": 13658.063999999285,
+            "stddev": 2368.6644944657864,
+            "cv": 0.16339591902848127,
+            "mad": 702.035624999553,
+            "madPct": 0.051400815298536434,
+            "q1": 13196.448624998993,
+            "q3": 14774.597937502222,
+            "iqr": 1578.1493125032284,
+            "p95": 20779.771712500577,
+            "ciLo": 13246.079749998898,
+            "ciHi": 14544.133250001323
+          },
+          "opsPerSec": 73.2168190162275,
+          "documentsPerSec": 73.2168190162275,
+          "equationsPerSec": 26358.0548458419,
+          "outputBytesPerOp": 226537,
+          "annotationBytesPerOp": 33859,
+          "checksum": "f5286b186c3477e5"
+        },
+        "katex-html": {
+          "label": "KaTeX html+mathml",
+          "outputKind": "html+mathml",
+          "itersPerSample": 1,
+          "samplesUsPerOp": [
+            70126.06799999776,
+            85581.26199999242,
+            73903.78100000089,
+            68179.1319999902,
+            72841.09400000307,
+            74357.44800000975,
+            75400.21700000216,
+            69532.33600000385,
+            67255.5069999944,
+            72041.6050000058,
+            82158.6890000035,
+            85711.66699999594,
+            79084.72400000028,
+            71727.41099999985,
+            68728.65900000033,
+            73173.39200001152,
+            74204.78900001035,
+            80879.5029999892,
+            78195.63599998946,
+            74606.4880000049,
+            79629.18199998967,
+            74587.87299999676,
+            85163.35199998866,
+            79229.84800000268
+          ],
+          "stats": {
+            "n": 24,
+            "min": 67255.5069999944,
+            "max": 85711.66699999594,
+            "mean": 75679.1526249993,
+            "median": 74472.66050000326,
+            "stddev": 5519.266145133066,
+            "cv": 0.07292980898559732,
+            "mad": 4479.32800000126,
+            "madPct": 0.06014728049095364,
+            "q1": 71963.05650000431,
+            "q3": 79329.68149999942,
+            "iqr": 7366.624999995111,
+            "p95": 85518.57549999186,
+            "ciLo": 72841.09400000307,
+            "ciHi": 78640.17999999487
+          },
+          "opsPerSec": 13.427746414403394,
+          "documentsPerSec": 13.427746414403394,
+          "equationsPerSec": 4833.9887091852215,
+          "outputBytesPerOp": 1346081,
+          "annotationBytesPerOp": 33859,
+          "checksum": "8352ea2fd1f3f7f5"
+        }
+      },
+      "bloodSpeedupVs": {
+        "rust-wasm": {
+          "bloodSpeedupMedian": 3.2373284749725926,
+          "ciLo": 3.196333292848476,
+          "ciHi": 3.2790482327520665,
+          "min": 1.9432490480745146,
+          "max": 3.6668248333408573,
+          "madPct": 0.01870228509556486
+        },
+        "katex-mathml": {
+          "bloodSpeedupMedian": 14.43011885817592,
+          "ciLo": 14.137134521621022,
+          "ciHi": 15.417578463448494,
+          "min": 9.397535648045773,
+          "max": 23.56591574160253,
+          "madPct": 0.07042565689123718
+        },
+        "katex-html": {
+          "bloodSpeedupMedian": 80.46038561566294,
+          "ciLo": 76.62074281512311,
+          "ciHi": 84.6816227869875,
+          "min": 45.903817891091414,
+          "max": 92.83736646055937,
+          "madPct": 0.07432119481131454
+        }
+      }
+    },
+    {
+      "id": "article/large",
+      "group": "article",
+      "kind": "document",
+      "description": "LaTeX article \"large\"",
+      "units": {
+        "documents": 1,
+        "equations": 2304
+      },
+      "inputBytes": 384275,
+      "documentStats": {
+        "sections": 24,
+        "subsections": 72,
+        "paragraphs": 480,
+        "inline": 1920,
+        "display": 384,
+        "equations": 2304
+      },
+      "roundOrders": [
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "blood",
+          "katex-mathml"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood",
+          "outputKind": "mathml",
+          "itersPerSample": 8,
+          "samplesUsPerOp": [
+            6603.748375000578,
+            5988.707000000431,
+            6138.737750001383,
+            6835.657499999797,
+            6693.676875000165,
+            6815.314125000441,
+            5961.921375001111,
+            6007.449749999068,
+            6302.9589999987365,
+            6111.830625000948,
+            6535.741125000641,
+            6029.694375001782,
+            6248.703999999634,
+            6636.823250000816,
+            7035.591124998973,
+            6494.818749999467,
+            6546.655374999318,
+            7827.939749999132,
+            8628.80687500001,
+            6212.356624999302,
+            7304.816875001052,
+            7467.065749999165,
+            6118.226250000589,
+            6293.657625001288
+          ],
+          "stats": {
+            "n": 24,
+            "min": 5961.921375001111,
+            "max": 8628.80687500001,
+            "mean": 6618.370838541826,
+            "median": 6515.279937500054,
+            "stddev": 652.0970271760029,
+            "cv": 0.09852833017130759,
+            "mad": 348.4598749992074,
+            "madPct": 0.05348348472236378,
+            "q1": 6133.609875001184,
+            "q3": 6820.39996875028,
+            "iqr": 686.7900937490958,
+            "p95": 7773.808649999136,
+            "ciLo": 6211.890731249332,
+            "ciHi": 6675.664053125524
+          },
+          "opsPerSec": 153.48534669159665,
+          "documentsPerSec": 153.48534669159665,
+          "equationsPerSec": 353630.23877743864,
+          "outputBytesPerOp": 1494569,
+          "annotationBytesPerOp": 225869,
+          "checksum": "b91665fccb8c38a1"
+        },
+        "rust-wasm": {
+          "label": "Rust math-core",
+          "outputKind": "mathml",
+          "itersPerSample": 3,
+          "samplesUsPerOp": [
+            28747.84333333082,
+            28215.52166666758,
+            19992.571333335945,
+            20152.523000001867,
+            19955.134000003454,
+            30602.56566667037,
+            21064.712000001844,
+            20817.458666667033,
+            22045.601000000413,
+            32163.712999996882,
+            36874.0770000004,
+            41338.89800000179,
+            20907.86233333347,
+            27609.12600000059,
+            19825.50166666624,
+            21147.855666664935,
+            21156.608666666823,
+            19922.662000002067,
+            20206.82833333558,
+            20273.78833333205,
+            20087.42599999823,
+            29901.935000001686,
+            37849.912333331304,
+            20245.087000002968
+          ],
+          "stats": {
+            "n": 24,
+            "min": 19825.50166666624,
+            "max": 41338.89800000179,
+            "mean": 25046.050500000594,
+            "median": 21106.28383333339,
+            "stddev": 6651.73877087707,
+            "cv": 0.2655803465251702,
+            "mad": 1132.4311666636895,
+            "madPct": 0.05365374480917519,
+            "q1": 20193.25200000215,
+            "q3": 29036.366249998537,
+            "iqr": 8843.114249996386,
+            "p95": 37703.53703333167,
+            "ciLo": 20259.43766666751,
+            "ciHi": 27918.97785416737
+          },
+          "opsPerSec": 47.379254817974584,
+          "documentsPerSec": 47.379254817974584,
+          "equationsPerSec": 109161.80310061344,
+          "outputBytesPerOp": 1437176,
+          "annotationBytesPerOp": 224825,
+          "checksum": "9b66a2a7fdc7f74d"
+        },
+        "katex-mathml": {
+          "label": "KaTeX mathml",
+          "outputKind": "mathml",
+          "itersPerSample": 1,
+          "samplesUsPerOp": [
+            106897.74100000795,
+            128723.64399999788,
+            149589.1219999903,
+            120723.82800000196,
+            119889.28200000373,
+            104473.44200000225,
+            168595.74199999042,
+            174710.8179999923,
+            158002.8980000061,
+            157063.20299999788,
+            111691.25000000349,
+            134044.3690000102,
+            146170.18399998778,
+            106373.85000000359,
+            184449.77500000095,
+            118188.30699998944,
+            157712.54800001043,
+            154866.4529999951,
+            146422.418999995,
+            145758.6650000012,
+            143053.43700000958,
+            109418.3469999989,
+            147984.44800000289,
+            167468.23600000062
+          ],
+          "stats": {
+            "n": 24,
+            "min": 104473.44200000225,
+            "max": 184449.77500000095,
+            "mean": 140094.667,
+            "median": 145964.4244999945,
+            "stddev": 23608.917730840174,
+            "cv": 0.16852117383483395,
+            "mad": 19372.29600000137,
+            "madPct": 0.13271929832465512,
+            "q1": 119464.03825000016,
+            "q3": 157225.53925000102,
+            "iqr": 37761.50100000086,
+            "p95": 173793.556599992,
+            "ciLo": 120723.82800000196,
+            "ciHi": 154866.4529999951
+          },
+          "opsPerSec": 6.850984432854307,
+          "documentsPerSec": 6.850984432854307,
+          "equationsPerSec": 15784.668133296322,
+          "outputBytesPerOp": 1530481,
+          "annotationBytesPerOp": 225170,
+          "checksum": "e66e8c3f2d30812b"
+        },
+        "katex-html": {
+          "label": "KaTeX html+mathml",
+          "outputKind": "html+mathml",
+          "itersPerSample": 1,
+          "samplesUsPerOp": [
+            836214.0019999933,
+            830974.0359999996,
+            778637.3400000011,
+            831085.2630000009,
+            864874.164000008,
+            766277.5360000087,
+            776212.2950000048,
+            834037.4210000009,
+            884233.0910000019,
+            794792.9449999938,
+            805806.2690000079,
+            734657.3309999949,
+            770795.6470000063,
+            918037.6229999965,
+            936988.2849999995,
+            871186.4729999943,
+            798102.3730000015,
+            882427.8170000034,
+            815792.603000009,
+            809675.3210000024,
+            822913.2149999932,
+            812371.9779999956,
+            835400.2000000037,
+            796802.5169999892
+          ],
+          "stats": {
+            "n": 24,
+            "min": 734657.3309999949,
+            "max": 936988.2849999995,
+            "mean": 825345.656041667,
+            "median": 819352.9090000011,
+            "stddev": 48666.27084609609,
+            "cv": 0.05896471434707498,
+            "mad": 23555.178000009677,
+            "madPct": 0.028748513297839094,
+            "q1": 796300.1239999903,
+            "q3": 843379.042499997,
+            "iqr": 47078.918500006665,
+            "p95": 912966.9431999973,
+            "ciLo": 797452.4449999954,
+            "ciHi": 835400.2000000037
+          },
+          "opsPerSec": 1.2204753153564487,
+          "documentsPerSec": 1.2204753153564487,
+          "equationsPerSec": 2811.975126581258,
+          "outputBytesPerOp": 9158804,
+          "annotationBytesPerOp": 225170,
+          "checksum": "4c620598e1eee98c"
+        }
+      },
+      "bloodSpeedupVs": {
+        "rust-wasm": {
+          "bloodSpeedupMedian": 3.4056128318341132,
+          "ciLo": 3.231666775596696,
+          "ciHi": 4.1599911523931565,
+          "min": 2.341787065820216,
+          "max": 6.855886124409013,
+          "madPct": 0.17421567464698778
+        },
+        "katex-mathml": {
+          "bloodSpeedupMedian": 21.862551855959605,
+          "ciLo": 17.910826028631803,
+          "ciHi": 24.277767152152315,
+          "min": 14.653459693991731,
+          "max": 29.082360281085894,
+          "madPct": 0.1780990560620929
+        },
+        "katex-html": {
+          "bloodSpeedupMedian": 126.73357484201492,
+          "ciLo": 122.59563078588204,
+          "ciHi": 131.68666069838056,
+          "min": 94.5429205703492,
+          "max": 140.28856779810548,
+          "madPct": 0.045755238604273045
+        }
+      }
+    },
+    {
+      "id": "article/equation-heavy",
+      "group": "article",
+      "kind": "document",
+      "description": "LaTeX article \"equation-heavy\"",
+      "units": {
+        "documents": 1,
+        "equations": 280
+      },
+      "inputBytes": 27078,
+      "documentStats": {
+        "sections": 10,
+        "subsections": 10,
+        "paragraphs": 40,
+        "inline": 40,
+        "display": 240,
+        "equations": 280
+      },
+      "roundOrders": [
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml",
+          "blood"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "blood",
+          "katex-mathml",
+          "katex-html"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "rust-wasm",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "katex-mathml",
+          "blood",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "rust-wasm",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "blood",
+          "katex-html",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "katex-mathml",
+          "blood",
+          "rust-wasm",
+          "katex-html"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "katex-html",
+          "blood"
+        ],
+        [
+          "katex-html",
+          "rust-wasm",
+          "blood",
+          "katex-mathml"
+        ],
+        [
+          "katex-html",
+          "blood",
+          "katex-mathml",
+          "rust-wasm"
+        ],
+        [
+          "rust-wasm",
+          "katex-mathml",
+          "blood",
+          "katex-html"
+        ],
+        [
+          "katex-mathml",
+          "katex-html",
+          "rust-wasm",
+          "blood"
+        ],
+        [
+          "blood",
+          "rust-wasm",
+          "katex-html",
+          "katex-mathml"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood",
+          "outputKind": "mathml",
+          "itersPerSample": 61,
+          "samplesUsPerOp": [
+            739.3051475409579,
+            733.76731147544,
+            744.5279672132617,
+            841.5721803278562,
+            782.9396721311047,
+            784.4838852458347,
+            851.3705245902396,
+            1133.546442622901,
+            881.9209836064608,
+            982.3351803280558,
+            743.7571639344898,
+            735.4534426229322,
+            777.0100983606887,
+            851.7435081966306,
+            790.156885245853,
+            740.3285409837721,
+            1200.4606393442612,
+            772.1512622951882,
+            846.2204590163549,
+            858.9527049179658,
+            774.242245901584,
+            1046.9698360655934,
+            731.9744098361402,
+            1292.107475409809
+          ],
+          "stats": {
+            "n": 24,
+            "min": 731.9744098361402,
+            "max": 1292.107475409809,
+            "mean": 859.8874153005572,
+            "median": 787.3203852458439,
+            "stddev": 157.5056860009672,
+            "cv": 0.18317012576107314,
+            "mad": 53.90243442620812,
+            "madPct": 0.06846315100729529,
+            "q1": 744.3352663935688,
+            "q3": 864.6947745900895,
+            "iqr": 120.35950819652078,
+            "p95": 1190.423509836057,
+            "ciLo": 772.1512622951882,
+            "ciHi": 852.5865819671603
+          },
+          "opsPerSec": 1270.1309641407875,
+          "documentsPerSec": 1270.1309641407875,
+          "equationsPerSec": 355636.6699594205,
+          "outputBytesPerOp": 201922,
+          "annotationBytesPerOp": 31379,
+          "checksum": "14fdb5d53a45465d"
+        },
+        "rust-wasm": {
+          "label": "Rust math-core",
+          "outputKind": "mathml",
+          "itersPerSample": 15,
+          "samplesUsPerOp": [
+            2711.6060666662333,
+            2721.2930666661123,
+            2724.387533333114,
+            3044.2020666669123,
+            2846.6050000007576,
+            2710.8680000004824,
+            3077.4509333326328,
+            3625.902466666109,
+            2943.9127333326423,
+            2729.1946666664444,
+            3170.6955999999386,
+            2765.6881333338483,
+            2719.9545333326873,
+            2726.827466666388,
+            3106.9926666668225,
+            2724.8838666661563,
+            2937.0618000005684,
+            2786.162866666564,
+            2821.860266667015,
+            3125.964466666725,
+            3041.208400000081,
+            2715.8948000006303,
+            2762.403333333593,
+            2724.212600000707
+          ],
+          "stats": {
+            "n": 24,
+            "min": 2710.8680000004824,
+            "max": 3625.902466666109,
+            "mean": 2886.051388888882,
+            "median": 2775.925500000206,
+            "stddev": 223.1143365027148,
+            "cv": 0.07730781834366883,
+            "mad": 62.175066666774,
+            "madPct": 0.022397959407328975,
+            "q1": 2724.3438000000124,
+            "q3": 3041.9568166667887,
+            "iqr": 317.6130166667763,
+            "p95": 3163.9859299999566,
+            "ciLo": 2724.8838666661563,
+            "ciHi": 2989.1351000003247
+          },
+          "opsPerSec": 360.24021538039324,
+          "documentsPerSec": 360.24021538039324,
+          "equationsPerSec": 100867.26030651011,
+          "outputBytesPerOp": 189859,
+          "annotationBytesPerOp": 30827,
+          "checksum": "4d36201db9425757"
+        },
+        "katex-mathml": {
+          "label": "KaTeX mathml",
+          "outputKind": "mathml",
+          "itersPerSample": 3,
+          "samplesUsPerOp": [
+            15198.778666667446,
+            14361.360666667073,
+            22357.910000001237,
+            16584.79899999899,
+            14882.23766666973,
+            19592.024000002613,
+            18992.2949999988,
+            19684.932666665798,
+            17379.773333334015,
+            24551.655333333958,
+            14726.553666667314,
+            13968.859666662562,
+            15188.338666669248,
+            22550.737333333625,
+            22298.404000001028,
+            14584.642333332644,
+            17001.742666669696,
+            15165.472333334037,
+            15672.472999998718,
+            21805.89399999978,
+            22305.343666666886,
+            20554.287333332468,
+            15468.294000000848,
+            13933.502666666755
+          ],
+          "stats": {
+            "n": 24,
+            "min": 13933.502666666755,
+            "max": 24551.655333333958,
+            "mean": 17867.0963194448,
+            "median": 16793.270833334343,
+            "stddev": 3386.064827500665,
+            "cv": 0.1895139963965831,
+            "mad": 2320.269333334485,
+            "madPct": 0.13816661187460824,
+            "q1": 15094.66366666796,
+            "q3": 20867.188999999296,
+            "iqr": 5772.525333331336,
+            "p95": 22521.813233333767,
+            "ciLo": 15188.338666669248,
+            "ciHi": 20119.609999999135
+          },
+          "opsPerSec": 59.54766107952108,
+          "documentsPerSec": 59.54766107952108,
+          "equationsPerSec": 16673.345102265903,
+          "outputBytesPerOp": 213605,
+          "annotationBytesPerOp": 30917,
+          "checksum": "e8d0a9151ae4edaa"
+        },
+        "katex-html": {
+          "label": "KaTeX html+mathml",
+          "outputKind": "html+mathml",
+          "itersPerSample": 1,
+          "samplesUsPerOp": [
+            73135.77599999553,
+            68968.8279999973,
+            74338.36700000393,
+            76037.36399998888,
+            71572.81500000681,
+            91327.3249999911,
+            86264.72600000852,
+            94873.33100000978,
+            77005.40199999523,
+            90449.76800000586,
+            85184.05599999824,
+            69716.91000000283,
+            81167.84100000223,
+            103904.10299999348,
+            103201.33599999826,
+            76748.61700000474,
+            90864.23999999533,
+            70715.68599999591,
+            73690.45299998834,
+            91593.7680000061,
+            91304.71199999738,
+            76022.66600000439,
+            84256.97500001115,
+            68884.29699999688
+          ],
+          "stats": {
+            "n": 24,
+            "min": 68884.29699999688,
+            "max": 103904.10299999348,
+            "mean": 82134.55674999993,
+            "median": 79086.62149999873,
+            "stddev": 10638.680392080109,
+            "cv": 0.12952745851495837,
+            "mad": 7942.370999997365,
+            "madPct": 0.10042622695669827,
+            "q1": 73551.78374999014,
+            "q3": 90974.35799999585,
+            "iqr": 17422.57425000571,
+            "p95": 101952.13524999998,
+            "ciLo": 74338.36700000393,
+            "ciHi": 90449.76800000586
+          },
+          "opsPerSec": 12.644363623498775,
+          "documentsPerSec": 12.644363623498775,
+          "equationsPerSec": 3540.4218145796567,
+          "outputBytesPerOp": 1283151,
+          "annotationBytesPerOp": 30917,
+          "checksum": "070aecad4dbdf13a"
+        }
+      },
+      "bloodSpeedupVs": {
+        "rust-wasm": {
+          "bloodSpeedupMedian": 3.6159910257360477,
+          "ciLo": 3.338068588972709,
+          "ciHi": 3.667776527304659,
+          "min": 2.108348300621577,
+          "max": 4.263079071705202,
+          "madPct": 0.04401282841624447
+        },
+        "katex-mathml": {
+          "bloodSpeedupMedian": 19.706823955461516,
+          "ciLo": 19.57209110036481,
+          "ciHi": 23.641159956962042,
+          "min": 10.783547755768195,
+          "max": 30.02964426398379,
+          "madPct": 0.06626467124109926
+        },
+        "katex-html": {
+          "bloodSpeedupMedian": 96.85973833263654,
+          "ciLo": 91.40428241828374,
+          "ciHi": 105.15128009826941,
+          "min": 53.31158460959241,
+          "max": 130.60866509805547,
+          "madPct": 0.09972515351671658
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,413 @@
+namespace blatex
+
+priv fn color_open(s: str, mut p: Math, mut out: std.bytes.Bytes, bg: bool) fails { ParseError } {
+    let start = p.pos
+    let raw = read_group(s, mut p.pos, p.base, '{')?
+    let trimmed = std.bytes.trim_ascii(raw)
+    let bits = color.parse_hex(trimmed) ?? (color.lookup_named(trimmed) ?? (color.parse_rgb(trimmed)
+        ?? fail ParseError { offset: p.base + start, message: "Invalid color" }))
+    // Re-encode as literal hex. Never splice untrusted CSS into an attribute.
+    out.push_str(if bg { "<mstyle mathbackground=\"#" } else { "<mstyle mathcolor=\"#" })
+    out.push_hex(bits.to_u64(), 8, .Lower)
+    out.push_str("\">")
+}
+
+priv fn declaration(name: str, s: str, mut p: Math, mut out: std.bytes.Bytes) -> bool fails { ParseError } {
+    match name {
+        "displaystyle" => { p.display = true; out.push_str(r#"<mstyle displaystyle="true" scriptlevel="0">"#) }
+        "textstyle" => { p.display = false; out.push_str(r#"<mstyle displaystyle="false" scriptlevel="0">"#) }
+        "scriptstyle" => { p.display = false; out.push_str(r#"<mstyle displaystyle="false" scriptlevel="1">"#) }
+        "scriptscriptstyle" => { p.display = false; out.push_str(r#"<mstyle displaystyle="false" scriptlevel="2">"#) }
+        "color" => color_open(s, mut p, mut out, false)?
+        "rm" => { p.font = .Roman; out.push_str("<mstyle>") }
+        "it" => { p.font = .Italic; out.push_str("<mstyle>") }
+        "bf" => { p.font = .Bold; out.push_str("<mstyle>") }
+        "sf" => { p.font = .SansSerif; out.push_str("<mstyle>") }
+        "tt" => { p.font = .Monospace; out.push_str("<mstyle>") }
+        "cal" => { p.font = .Script; out.push_str("<mstyle>") }
+        "tiny" => out.push_str(r#"<mstyle mathsize="0.5em">"#)
+        "scriptsize" => out.push_str(r#"<mstyle mathsize="0.7em">"#)
+        "footnotesize" => out.push_str(r#"<mstyle mathsize="0.8em">"#)
+        "small" => out.push_str(r#"<mstyle mathsize="0.9em">"#)
+        "normalsize" => out.push_str(r#"<mstyle mathsize="1em">"#)
+        "large" => out.push_str(r#"<mstyle mathsize="1.2em">"#)
+        "Large" => out.push_str(r#"<mstyle mathsize="1.44em">"#)
+        "LARGE" => out.push_str(r#"<mstyle mathsize="1.73em">"#)
+        "huge" => out.push_str(r#"<mstyle mathsize="2.07em">"#)
+        "Huge" => out.push_str(r#"<mstyle mathsize="2.49em">"#)
+        _ => return false
+    }
+    true
+}
+
+priv fn fraction(name: str, s: str, mut p: Math, mut out: std.bytes.Bytes) fails { ParseError } {
+    let binom = name == "binom" || name == "dbinom" || name == "tbinom"
+    let forced = name.byte(0) == 'd' || name.byte(0) == 'c'
+    let small = name.byte(0) == 't'
+    let display = p.display
+    if name == "cfrac" {
+        trivia(s, mut p.pos)
+        if at(s, p.pos) == '[' {
+            let align = read_group(s, mut p.pos, p.base, '[')?
+            if align != "l" && align != "c" && align != "r" {
+                fail ParseError { offset: p.base + p.pos, message: "Invalid fraction alignment" }
+            }
+        }
+    }
+    if forced { out.push_str(r#"<mstyle displaystyle="true" scriptlevel="0">"#) }
+    if small { out.push_str(r#"<mstyle displaystyle="false" scriptlevel="0">"#) }
+    if binom { out.push_str(r#"<mrow><mo>(</mo><mfrac linethickness="0">"#) }
+    else { out.push_str("<mfrac>") }
+    p.display = false
+    argument(s, mut p, mut out)?
+    argument(s, mut p, mut out)?
+    p.display = display
+    out.push_str("</mfrac>")
+    if binom { out.push_str("<mo>)</mo></mrow>") }
+    if forced || small { out.push_str("</mstyle>") }
+}
+
+priv fn radical(s: str, mut p: Math, mut out: std.bytes.Bytes) fails { ParseError } {
+    trivia(s, mut p.pos)
+    if at(s, p.pos) != '[' {
+        out.push_str("<msqrt>")
+        argument(s, mut p, mut out)?
+        out.push_str("</msqrt>")
+        return
+    }
+    out.push_str("<mroot>")
+    let start = out.len()
+    p.pos += 1
+    out.push_str("<mrow>")
+    let display = p.display
+    p.display = false
+    let _ = row(s, mut p, mut out, .Index)?
+    p.display = display
+    out.push_str("</mrow>")
+    let mid = out.len()
+    argument(s, mut p, mut out)?
+    reverse_children(mut out, start, mid)
+    out.push_str("</mroot>")
+}
+
+priv fn accent(name: str, s: str, mut p: Math, mut out: std.bytes.Bytes) -> Placement fails { ParseError } {
+    let mark = match name {
+        "bar" | "overline" | "underline" => "‾"
+        "hat" | "widehat" => "ˆ"
+        "vec" | "overrightarrow" | "underrightarrow" => "→"
+        "overleftarrow" | "underleftarrow" => "←"
+        "overleftrightarrow" | "underleftrightarrow" => "↔"
+        "overbrace" => "⏞"
+        "underbrace" => "⏟"
+        "tilde" | "widetilde" | "utilde" => "˜"
+        "dot" => "˙"
+        "ddot" => "¨"
+        "dddot" => "⃛"
+        "ddddot" => "⃜"
+        "acute" => "´"
+        "grave" => "ˋ"
+        "check" | "widecheck" => "ˇ"
+        "breve" => "˘"
+        "overgroup" => "⏠"
+        "undergroup" => "⏡"
+        _ => "˚"
+    }
+    let under = name.starts_with("under") || name == "utilde"
+    let wide = name.starts_with("wide") || name.starts_with("over") || under
+    out.push_str(if under { r#"<munder accentunder="true">"# } else { r#"<mover accent="true">"# })
+    argument(s, mut p, mut out)?
+    out.push_str(if wide { r#"<mo stretchy="true">"# } else { r#"<mo stretchy="false">"# })
+    out.push_str(mark)
+    out.push_str(if under { "</mo></munder>" } else { "</mo></mover>" })
+    if name == "overbrace" || name == "underbrace" { .Stacked } else { .Ordinary }
+}
+
+priv fn stack(name: str, s: str, mut p: Math, mut out: std.bytes.Bytes) fails { ParseError } {
+    let under = name == "underset"
+    out.push_str(if under { "<munder>" } else { "<mover>" })
+    let start = out.len()
+    let display = p.display
+    p.display = false
+    argument(s, mut p, mut out)?
+    p.display = display
+    let mid = out.len()
+    argument(s, mut p, mut out)?
+    reverse_children(mut out, start, mid)
+    out.push_str(if under { "</munder>" } else { "</mover>" })
+}
+
+priv fn arrow(name: str, s: str, mut p: Math, mut out: std.bytes.Bytes) fails { ParseError } {
+    let glyph = match name {
+        "xrightarrow" => "→"
+        "xleftarrow" => "←"
+        "xleftrightarrow" => "↔"
+        "xRightarrow" => "⇒"
+        "xLeftarrow" => "⇐"
+        "xLeftrightarrow" => "⇔"
+        "xmapsto" => "↦"
+        "xhookleftarrow" => "↩"
+        "xhookrightarrow" => "↪"
+        "xrightleftharpoons" => "⇌"
+        _ => "⇋"
+    }
+    trivia(s, mut p.pos)
+    let below = at(s, p.pos) == '['
+    out.push_str(if below { "<munderover>" } else { "<mover>" })
+    out.push_str(r#"<mo stretchy="true" minsize="1.75em">"#)
+    out.push_str(glyph)
+    out.push_str("</mo>")
+    let display = p.display
+    p.display = false
+    if below {
+        p.pos += 1
+        out.push_str("<mrow>")
+        let _ = row(s, mut p, mut out, .Index)?
+        out.push_str("</mrow>")
+    }
+    argument(s, mut p, mut out)?
+    p.display = display
+    out.push_str(if below { "</munderover>" } else { "</mover>" })
+}
+
+priv fn alphabet(name: str) -> math.tex.MathAlphabet {
+    match name {
+        "mathrm" => .Roman
+        "mathbf" => .Bold
+        "mathit" => .Italic
+        "mathbb" | "Bbb" => .Blackboard
+        "mathcal" | "mathscr" => .Script
+        "mathfrak" | "frak" => .Fraktur
+        "mathsf" => .SansSerif
+        "mathtt" => .Monospace
+        "boldsymbol" | "bm" => .BoldItalic
+        _ => .Default
+    }
+}
+
+/// Escapes inside \text and \operatorname are interpreted as TeX text,
+/// never as HTML, CSS, entity names or file references.
+priv fn text_run(text: str, base: u64, mut out: std.bytes.Bytes) fails { ParseError } {
+    let n: u64 = 0
+    while n < text.len() {
+        let start = n
+        let c = text.byte(n)
+        if c == '\\' {
+            let word = control(text, mut n)
+            match word {
+                " " | "," | ";" | ":" => out.push_str(" ")
+                "&" | "$$" | "{" | "}" | "%" | "#" | "_" | "\\" => html.escape_text_into(word, mut out)
+                "textbackslash" => out.push_str("\\")
+                "LaTeX" => out.push_str("LaTeX")
+                "TeX" => out.push_str("TeX")
+                _ => fail ParseError { offset: base + start, message: "Unknown text escape" }
+            }
+        } else if c == '~' || std.text.is_ascii_space(c) {
+            out.push_str(" ")
+            n += 1
+        } else if c == '%' { skip_comment(text, mut n) }
+        else if c == '{' || c == '}' { n += 1 }
+        else {
+            while n < text.len() {
+                let next = text.byte(n)
+                if next == '\\' || next == '~' || next == '{' || next == '}' || next == '%' || std.text.is_ascii_space(next) { break }
+                n += 1
+            }
+            html.escape_text_into(text[start..n], mut out)
+        }
+    }
+}
+
+priv fn text_command(name: str, s: str, mut p: Math, mut out: std.bytes.Bytes) -> Placement fails { ParseError } {
+    let op = name == "operatorname"
+    let limits = op && at(s, p.pos) == '*'
+    if limits { p.pos += 1 }
+    let text = read_group(s, mut p.pos, p.base, '{')?
+    let start = p.pos - text.len() - 1
+    out.push_str(match name {
+        "operatorname" => r#"<mo form="prefix" movablelimits="false" lspace="0" rspace="0.1667em">"#
+        "textbf" => r#"<mtext style="font-weight:bold">"#
+        "textit" | "emph" => r#"<mtext style="font-style:italic">"#
+        "textsf" => r#"<mtext style="font-family:sans-serif">"#
+        "texttt" => r#"<mtext style="font-family:monospace">"#
+        _ => "<mtext>"
+    })
+    text_run(text, p.base + start, mut out)?
+    out.push_str(if op { "</mo>" } else { "</mtext>" })
+    if limits { .Auto } else if op { .Beside } else { .Ordinary }
+}
+
+priv fn dimension(raw: str, offset: u64) -> str fails { ParseError } {
+    let value = raw.trim()
+    let i: u64 = 0
+    if at(value, 0) == '-' || at(value, 0) == '+' { i += 1 }
+    let dot = false
+    let digit = false
+    while i < value.len() {
+        if at(value, i) == '.' && !dot { dot = true }
+        else if std.text.is_ascii_digit(at(value, i)) { digit = true }
+        else { break }
+        i += 1
+    }
+    let unit = value[i..]
+    if !digit || i > 10 || (unit != "em" && unit != "ex" && unit != "pt" && unit != "px"
+        && unit != "cm" && unit != "mm" && unit != "in" && unit != "mu" && unit != "pc") {
+        fail ParseError { offset, message: "Invalid dimension" }
+    }
+    let amount = std.num.parse_f64(value[0..i]) ?? fail ParseError { offset, message: "Invalid dimension" }
+    if amount > 100.0 || amount < -100.0 { fail ParseError { offset, message: "Dimension exceeds limit" } }
+    if unit == "mu" {
+        let em = amount / 18.0
+        let text = "$em"; text.push("em"); return move text
+    }
+    move value
+}
+
+priv fn boxed(name: str, s: str, mut p: Math, mut out: std.bytes.Bytes) fails { ParseError } {
+    let (open, close) = match name {
+        "phantom" => ("<mphantom>", "</mphantom>")
+        "hphantom" => (r#"<mpadded height="0" depth="0"><mphantom>"#, "</mphantom></mpadded>")
+        "vphantom" => (r#"<mpadded width="0"><mphantom>"#, "</mphantom></mpadded>")
+        "smash" => (r#"<mpadded height="0" depth="0">"#, "</mpadded>")
+        "mathllap" => (r#"<mpadded width="0" lspace="-1width">"#, "</mpadded>")
+        "mathrlap" => (r#"<mpadded width="0">"#, "</mpadded>")
+        "mathclap" => (r#"<mpadded width="0" lspace="-0.5width">"#, "</mpadded>")
+        "cancel" => (r#"<menclose notation="updiagonalstrike" style="background:linear-gradient(to bottom right,transparent 48%,currentColor 49%,currentColor 51%,transparent 52%)">"#, "</menclose>")
+        "bcancel" => (r#"<menclose notation="downdiagonalstrike" style="background:linear-gradient(to top right,transparent 48%,currentColor 49%,currentColor 51%,transparent 52%)">"#, "</menclose>")
+        "xcancel" => (r#"<menclose notation="updiagonalstrike downdiagonalstrike" style="background:linear-gradient(to bottom right,transparent 48%,currentColor 49%,currentColor 51%,transparent 52%),linear-gradient(to top right,transparent 48%,currentColor 49%,currentColor 51%,transparent 52%)">"#, "</menclose>")
+        "boxed" | "fbox" => (r#"<mrow style="border:0.06em solid currentColor;padding:0.2em">"#, "</mrow>")
+        _ => ("<mrow>", "</mrow>")
+    }
+    out.push_str(open)
+    argument(s, mut p, mut out)?
+    out.push_str(close)
+}
+
+priv fn command(name: str, s: str, start: u64, mut p: Math, mut out: std.bytes.Bytes) -> Placement fails { ParseError } {
+    let offset = p.base + start
+    let sym = lookup(name)
+    if sym.kind != .Missing { return emit_symbol(sym, p.font, mut out) }
+    match name {
+        "frac" | "dfrac" | "tfrac" | "cfrac" | "binom" | "dbinom" | "tbinom" => fraction(name, s, mut p, mut out)?
+        "sqrt" => radical(s, mut p, mut out)?
+        "left" => delimited(s, mut p, mut out)?
+        "begin" => {
+            let env = read_group(s, mut p.pos, p.base, '{')?
+            table(env, s, mut p, mut out)?
+        }
+        "substack" => {
+            trivia(s, mut p.pos)
+            if at(s, p.pos) != '{' { fail ParseError { offset, message: "Expected a group after \\substack" } }
+            p.pos += 1
+            table("substack", s, mut p, mut out)?
+        }
+        "mathrm" | "mathbb" | "mathsf" | "mathfrak" | "mathbf" | "mathit" | "mathtt" | "mathcal"
+        | "mathscr" | "mathnormal" | "boldsymbol" | "bm" | "Bbb" | "frak" => {
+            let font = p.font
+            p.font = alphabet(name)
+            argument(s, mut p, mut out)?
+            p.font = font
+        }
+        "text" | "textrm" | "textnormal" | "textit" | "textbf" | "texttt" | "textsf" | "emph"
+        | "mbox" | "operatorname" => return text_command(name, s, mut p, mut out)?
+        "overset" | "underset" | "stackrel" => stack(name, s, mut p, mut out)?
+        "overline" | "bar" | "underline" | "hat" | "widehat" | "vec" | "overrightarrow" | "underrightarrow"
+        | "overleftarrow" | "underleftarrow" | "overleftrightarrow" | "underleftrightarrow" | "overbrace" | "underbrace"
+        | "tilde" | "widetilde" | "utilde" | "dot" | "ddot" | "dddot" | "ddddot" | "acute" | "grave" | "check"
+        | "widecheck" | "breve" | "mathring" | "overgroup" | "undergroup" => return accent(name, s, mut p, mut out)?
+        "xrightarrow" | "xleftarrow" | "xleftrightarrow" | "xRightarrow" | "xLeftarrow" | "xLeftrightarrow"
+        | "xmapsto" | "xhookrightarrow" | "xhookleftarrow" | "xrightleftharpoons" | "xleftrightharpoons" => arrow(name, s, mut p, mut out)?
+        "big" | "bigl" | "bigr" | "bigm" | "Big" | "Bigl" | "Bigr" | "Bigm"
+        | "bigg" | "biggl" | "biggr" | "biggm" | "Bigg" | "Biggl" | "Biggr" | "Biggm" => {
+            let size = if name.starts_with("Bigg") { "3em" } else if name.starts_with("bigg") { "2.4em" }
+                else if name.starts_with("Big") { "1.8em" } else { "1.2em" }
+            fence(fence_char(s, mut p)?, size, mut out)
+        }
+        "boxed" | "fbox" | "cancel" | "bcancel" | "xcancel" | "phantom" | "hphantom" | "vphantom" | "smash"
+        | "mathllap" | "mathrlap" | "mathclap" | "mathord" | "mathbin" | "mathrel" | "mathopen" | "mathclose"
+        | "mathpunct" | "mathinner" | "mathop" => {
+            boxed(name, s, mut p, mut out)?
+            if name == "mathop" { return .Auto }
+        }
+        "textcolor" | "colorbox" => {
+            color_open(s, mut p, mut out, name == "colorbox")?
+            if name == "colorbox" { let _ = text_command("text", s, mut p, mut out)? }
+            else { argument(s, mut p, mut out)? }
+            out.push_str("</mstyle>")
+        }
+        "hspace" => {
+            let raw = read_group(s, mut p.pos, p.base, '{')?
+            space(dimension(raw, offset)?, mut out)
+        }
+        "mod" | "pmod" | "pod" => {
+            out.push_str("<mrow>")
+            space("0.5em", mut out)
+            if name != "mod" { out.push_str("<mo>(</mo>") }
+            if name != "pod" { out.push_str("<mo>mod</mo>") }
+            if name != "mod" || at(s, p.pos) == '{' {
+                argument(s, mut p, mut out)?
+                if name != "mod" { out.push_str("<mo>)</mo>") }
+            }
+            out.push_str("</mrow>")
+        }
+        "tag" => {
+            if p.depth != 1 || p.tagged || !p.display { fail ParseError { offset, message: "Invalid or duplicate equation tag" } }
+            p.tagged = true
+            let star = at(s, p.pos) == '*'
+            if star { p.pos += 1 }
+            let label = read_group(s, mut p.pos, p.base, '{')?
+            out.push_str(r#"<mrow><mspace width="1.5em"/><mtext>"#)
+            if !star { out.push_byte('(') }
+            html.escape_text_into(label, mut out)
+            if !star { out.push_byte(')') }
+            out.push_str("</mtext></mrow>")
+        }
+        "{" | "}" | "&" | "%" | "#" | "_" | "$$" => {
+            out.push_str(r#"<mo stretchy="false">"#)
+            html.escape_text_into(name, mut out)
+            out.push_str("</mo>")
+        }
+        "|" => out.push_str(r#"<mo fence="true" stretchy="false">‖</mo>"#)
+        "LaTeX" | "TeX" => { out.push_str("<mtext>"); out.push_str(name); out.push_str("</mtext>") }
+        "not" => negate(s, mut p, mut out)?
+        "limits" | "nolimits" | "displaylimits" => fail ParseError { offset, message: "Limits must follow an operator" }
+        "" => fail ParseError { offset, message: "Trailing backslash" }
+        _ => {
+            if !math_space(name, mut out) {
+                if name.len() > 60 { fail ParseError { offset, message: "Unknown math command" } }
+                fail ParseError { offset, message: "Unknown math command \\$name" }
+            }
+        }
+    }
+    .Ordinary
+}
+
+priv fn negate(s: str, mut p: Math, mut out: std.bytes.Bytes) fails { ParseError } {
+    trivia(s, mut p.pos)
+    let start = p.pos
+    let raw = if at(s, start) == '\\' {
+        let name = control(s, mut p.pos)
+        let sym = lookup(name)
+        if sym.kind != .Operator { fail ParseError { offset: p.base + start, message: "Expected a relation after \\not" } }
+        sym.text
+    } else {
+        if start == s.len() || at(s, start) == '}' || at(s, start) == '{' {
+            fail ParseError { offset: p.base + start, message: "Expected a relation after \\not" }
+        }
+        p.pos += std.text.decode_char(s, start).len
+        s[start..p.pos].clone()
+    }
+    out.push_str("<mo>")
+    match raw {
+        "=" => out.push_str("≠")
+        "<" => out.push_str("≮")
+        ">" => out.push_str("≯")
+        "∈" => out.push_str("∉")
+        "≤" => out.push_str("≰")
+        "≥" => out.push_str("≱")
+        "≡" => out.push_str("≢")
+        "⊆" => out.push_str("⊈")
+        "⊂" => out.push_str("⊄")
+        _ => { html.escape_text_into(raw, mut out); out.push_str("̸") }
+    }
+    out.push_str("</mo>")
+}

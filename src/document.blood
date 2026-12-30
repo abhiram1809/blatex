@@ -1,0 +1,146 @@
+namespace blatex
+
+@derive(Copy)
+priv struct Span { start: u64 = 0, end: u64 = 0 }
+priv struct Reference { at: u64, offset: u64, key: str, parens: bool }
+priv struct Target { id: str, number: str }
+priv struct Document {
+    pos: u64 = 0
+    title: Span = Span {}
+    author: Span = Span {}
+    date: Span = Span {}
+    wrapped: bool = false
+    titled: bool = false
+    section: u64 = 0
+    subsection: u64 = 0
+    subsubsection: u64 = 0
+    equation: u64 = 0
+    formulas: u64 = 0
+    target: Target = Target { id: "", number: "" }
+    labels: std.BTreeMap<str, Target>
+    refs: Vec<Reference> = []
+    defs: Vec<math.tex.Macro> = []
+}
+
+priv fn group_span(s: str, mut pos: u64) -> Span fails { ParseError } {
+    let raw = read_group(s, mut pos, 0, '{')?
+    Span { start: pos - 1 - raw.len(), end: pos - 1 }
+}
+
+priv fn define_macro(s: str, mut d: Document, renew: bool) fails { ParseError } {
+    let start = d.pos
+    trivia(s, mut d.pos)
+    let key = if at(s, d.pos) == '{' {
+        let raw = read_group(s, mut d.pos, 0, '{')?
+        if !raw.starts_with("\\") { fail ParseError { offset: start, message: "Expected a control word" } }
+        raw[1..].clone()
+    } else if at(s, d.pos) == '\\' {
+        let name = control(s, mut d.pos)
+        name.to_owned()
+    } else { fail ParseError { offset: start, message: "Expected a macro name" } }
+    trivia(s, mut d.pos)
+    let arity: u8 = 0
+    if at(s, d.pos) == '[' {
+        let count = read_group(s, mut d.pos, 0, '[')?
+        if count.len() != 1 || !std.text.is_ascii_digit(count.byte(0)) {
+            fail ParseError { offset: start, message: "Macro arity must be 0 through 9" }
+        }
+        arity = count.byte(0) - 48
+    }
+    let body = read_group(s, mut d.pos, 0, '{')?
+    if d.defs.len() >= 256 { fail ParseError { offset: start, message: "Too many macro definitions" } }
+    let found = false
+    for def in d.defs { if def.name == key { found = true; break } }
+    if found != renew { fail ParseError { offset: start, message: "Missing or duplicate macro definition" } }
+    d.defs.push(math.tex.Macro { name: move key, arity, body: body.to_owned() })
+    let _ = math.tex.expand_macros("", d.defs) ?? fail ParseError { offset: start, message: "Invalid macro definition" }
+}
+
+priv fn preamble(s: str, mut d: Document) fails { ParseError } {
+    let declared = false
+    trivia(s, mut d.pos)
+    while at(s, d.pos) == '\\' {
+        let start = d.pos
+        let word = control(s, mut d.pos)
+        match word {
+            "documentclass" | "usepackage" => {
+                trivia(s, mut d.pos)
+                if at(s, d.pos) == '[' { let _ = read_group(s, mut d.pos, 0, '[')? }
+                let value = read_group(s, mut d.pos, 0, '{')?
+                if word == "documentclass" {
+                    if declared || value != "article" { fail ParseError { offset: start, message: "Expected a single article class" } }
+                    declared = true
+                } else {
+                    for package in value.to_owned().split(",") {
+                        match package.trim() {
+                            "amsmath" | "amssymb" | "amsfonts" | "mathtools" | "bm" | "xcolor" | "color"
+                            | "latexsym" | "inputenc" | "fontenc" | "hyperref" | "cancel" => {}
+                            _ => fail ParseError { offset: start, message: "Unsupported package declaration" }
+                        }
+                    }
+                }
+            }
+            "title" => d.title = group_span(s, mut d.pos)?
+            "author" => d.author = group_span(s, mut d.pos)?
+            "date" => d.date = group_span(s, mut d.pos)?
+            "newcommand" | "renewcommand" => define_macro(s, mut d, word == "renewcommand")?
+            "begin" => {
+                let name = read_group(s, mut d.pos, 0, '{')?
+                if name == "document" { d.wrapped = true; return }
+                d.pos = start
+                break
+            }
+            _ => { d.pos = start; break }
+        }
+        trivia(s, mut d.pos)
+    }
+    if declared { fail ParseError { offset: d.pos, message: "Missing \\begin{document}" } }
+}
+
+priv fn label(key: str, offset: u64, mut d: Document) fails { ParseError } {
+    if key.len() == 0 || key.len() > 256 || d.target.id.len() == 0 || d.labels.contains(key) {
+        fail ParseError { offset, message: "Invalid, duplicate or unbound label" }
+    }
+    d.labels.insert(key.clone(), d.target.clone())
+}
+
+/// Do one linear splice pass only for articles containing references. Links
+/// use machine-generated IDs. No TeX-supplied key becomes an HTML attribute.
+priv fn resolve_refs(d: Document, mut out: std.bytes.Bytes) fails { ParseError } {
+    if d.refs.len() == 0 { return }
+    let rendered = std.bytes.Bytes.with_capacity(out.len() + d.refs.len() * 40)
+    let prev: u64 = 0
+    for reference in d.refs {
+        let .Some(target) = d.labels.get_view(reference.key) else {
+            fail ParseError { offset: reference.offset, message: "Undefined reference" }
+        }
+        rendered.push_bytes(out.view_range(prev, reference.at))
+        rendered.push_str("<a href=\"#")
+        rendered.push_str(target.id)
+        rendered.push_str("\">")
+        if reference.parens { rendered.push_byte('(') }
+        rendered.push_str(target.number)
+        if reference.parens { rendered.push_byte(')') }
+        rendered.push_str("</a>")
+        prev = reference.at
+    }
+    rendered.push_bytes(out.view_range(prev, out.len()))
+    out = move rendered
+}
+
+priv fn article(s: str, mut out: std.bytes.Bytes) fails { ParseError } {
+    let d = Document { labels: std.BTreeMap.new() }
+    preamble(s, mut d)?
+    out.push_str(r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>"#)
+    if d.title.end > d.title.start { html.escape_text_into(s[d.title.start..d.title.end], mut out) }
+    else { out.push_str("LaTeX article") }
+    out.push_str("</title><style>")
+    out.push_str(STYLE)
+    out.push_str("</style></head><body><article>")
+    let root = if d.wrapped { "document" } else { "" }
+    flow(s, mut d, mut out, root, 0)?
+    trivia(s, mut d.pos)
+    if d.pos != s.len() { fail ParseError { offset: d.pos, message: "Unexpected text after document" } }
+    out.push_str("</article></body></html>")
+    resolve_refs(d, mut out)?
+}

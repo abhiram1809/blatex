@@ -1,0 +1,18 @@
+[package]
+name = "blatex-native-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Native FFI benchmark comparing Blood (libblatex.a) and Rust math-core"
+
+[features]
+default = ["blood"]
+blood = []
+
+[dependencies]
+math-core = "=0.9.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

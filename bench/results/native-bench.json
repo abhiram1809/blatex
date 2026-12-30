@@ -1,0 +1,3813 @@
+{
+  "schema": "blatex-native-bench/1",
+  "meta": {
+    "timestamp": "2026-12-30T18:33:41Z",
+    "os": "linux",
+    "arch": "x86_64",
+    "kernel": "7.2.2-arch1-1",
+    "cpuModel": "AMD Ryzen 5 3550H with Radeon Vega Mobile Gfx",
+    "cpuCount": 8,
+    "cpuGovernor": "schedutil",
+    "cpuBoost": "1",
+    "intelNoTurbo": null,
+    "totalMemMB": 23834,
+    "loadAvgAtStart": [
+      2.65,
+      2.93,
+      3
+    ],
+    "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18) (Arch Linux rust 1:1.98.0-1)",
+    "target": "x86_64-unknown-linux-gnu",
+    "profile": "release",
+    "optLevel": "3",
+    "crates": {
+      "math-core": "0.9.1"
+    },
+    "blatexLib": {
+      "linked": true,
+      "path": "build/libblatex.a",
+      "exists": true,
+      "sizeBytes": 1850070,
+      "sha256": "1cd927b9fc3e127e",
+      "headerDecl": "extern int32_t blatex_render(const uint8_t *src_ptr, size_t src_len, uint32_t mode, uint8_t *dst_ptr, size_t dst_len);",
+      "probe": {
+        "healthy": true,
+        "isStub": false,
+        "trapCode": 0,
+        "fracPreview": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><semantics><mrow><mfrac><mrow><mi>a</mi></mrow><mrow><mi>b</mi></mrow></mfrac></mrow><annotatio...",
+        "supPreview": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding=\"application/x-tex\">x^2</annotati...",
+        "detail": "OK: real MathML output verified for inline and display probes"
+      }
+    },
+    "git": null,
+    "corpus": {
+      "source": "build/rustbench/corpus.tsv",
+      "sha256": "86877303b65c95fa",
+      "seed": 1,
+      "corpusFormulas": 40,
+      "variableFormulas": 500,
+      "articles": 4
+    },
+    "argv": [
+      "--corpus",
+      "build/rustbench/corpus.tsv",
+      "--workloads",
+      "suite,category,variable,article,formula/pythagoras,formula/quadratic,formula/fourier-transform,formula/generic-5x5",
+      "--json",
+      "build/rustbench/results.json"
+    ],
+    "disclosures": [
+      "Output format difference: Blood always emits `xmlns=\"http://www.w3.org/1998/Math/MathML\"` and wraps output in `<semantics><mrow>...</mrow><annotation encoding=\"application/x-tex\">...</annotation></semantics>`. `math-core` default omits both `xmlns` and `<annotation>`, so `math-core-annotated` (`xml_namespace: true, annotation: true`) is also measured for an annotation-matched comparison.",
+      "Target dialect & semantics: `math-core` targets strict MathML Core with semantic enrichment, equation numbering/tagging, and macro/unicode-math tables; Blood emits MathML directly in a single pass. Output trees and byte sizes differ legitimately and reflect different feature scopes, not a pure language-level comparison.",
+      "Memory & FFI boundary: Blood is invoked across a C FFI boundary (`blatex_render`) into a caller-reused scratch buffer (internally allocating a Blood `Bytes` buffer and copying out); `math-core` is invoked in-process in Rust, allocating a fresh `Arena` and returning a heap-allocated `String` per call.",
+      "Document workloads (`article/*`) measure Blood's native whole-document LaTeX-to-HTML renderer only and are reported separately because `math-core` is a math-snippet renderer without a LaTeX article parser."
+    ],
+    "reproducibleCommands": {
+      "exportCorpus": "node bench/native/scripts/export-corpus.mjs --out build/rustbench/corpus.tsv",
+      "buildRelease": "CARGO_TARGET_DIR=build/rustbench/target CARGO_BUILD_JOBS=2 cargo build --release --manifest-path bench/native/Cargo.toml",
+      "runFull": "build/rustbench/target/release/blatex-native-bench --corpus build/rustbench/corpus.tsv --json build/rustbench/results.json",
+      "runQuick": "build/rustbench/target/release/blatex-native-bench --quick --corpus build/rustbench/corpus.tsv --json build/rustbench/quick.json"
+    }
+  },
+  "config": {
+    "quick": false,
+    "rounds": 15,
+    "targetMs": 30,
+    "warmupMs": 150,
+    "validateOnly": false,
+    "strictBlocks": true,
+    "engines": [
+      "blood",
+      "math-core",
+      "math-core-annotated"
+    ],
+    "bloodBufferFinalCapacityBytes": 2097152,
+    "bloodBufferResizes": 1
+  },
+  "results": [
+    {
+      "id": "suite/mixed",
+      "group": "suite",
+      "kind": "math",
+      "comparable": true,
+      "description": "all 40 corpus formulas, each in its natural mode (mixed inline/display)",
+      "inputBytes": 2099,
+      "equationsPerOp": 40,
+      "articleStats": null,
+      "roundOrder": [
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood (FFI)",
+          "itersPerSample": 587,
+          "outputBytesPerOp": 25505,
+          "checksum": "9d4eb08221773a1e",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            55.55297103918228,
+            51.88124872231687,
+            51.26272231686542,
+            55.207069846678024,
+            53.90312436115843,
+            53.711504258943776,
+            56.046696763202725,
+            51.38612436115843,
+            51.09839182282794,
+            51.365250425894374,
+            51.26219420783646,
+            51.30966098807496,
+            51.24364054514481,
+            53.57210732538331,
+            55.6576132879046
+          ],
+          "stats": {
+            "n": 15,
+            "min": 51.09839182282794,
+            "max": 56.046696763202725,
+            "mean": 52.96402135150482,
+            "median": 51.88124872231687,
+            "stddev": 1.9177500919923374,
+            "cv": 0.03620854389557884,
+            "mad": 0.7828568994889267,
+            "madPct": 0.015089399711232828,
+            "q1": 51.286191652470194,
+            "q3": 54.55509710391823,
+            "iqr": 3.2689054514480347,
+            "p95": 55.77433833049404,
+            "ciLo": 51.26272231686542,
+            "ciHi": 53.90312436115843
+          },
+          "opsPerSec": 19274.786645022425,
+          "equationsPerSec": 770991.465800897,
+          "documentsPerSec": null,
+          "inputMBPerSec": 40.457777167902066,
+          "outputMBPerSec": 491.60343338129695
+        },
+        "math-core": {
+          "label": "math-core 0.9.1 (default)",
+          "itersPerSample": 119,
+          "outputBytesPerOp": 16900,
+          "checksum": "85d1b1315c90e055",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            279.1555882352941,
+            254.9163781512605,
+            256.32121848739496,
+            277.68449579831935,
+            255.79257142857142,
+            309.6250588235294,
+            303.40600840336134,
+            255.44544537815128,
+            255.0941092436975,
+            255.4378655462185,
+            255.9447899159664,
+            254.9892857142857,
+            260.301,
+            256.1238655462185,
+            258.1519831932773
+          ],
+          "stats": {
+            "n": 15,
+            "min": 254.9163781512605,
+            "max": 309.6250588235294,
+            "mean": 265.892644257703,
+            "median": 256.1238655462185,
+            "stddev": 18.299772071390578,
+            "cv": 0.0688239124571436,
+            "mad": 1.1345798319327969,
+            "madPct": 0.0044298091062820455,
+            "q1": 255.44165546218488,
+            "q3": 268.99274789915967,
+            "iqr": 13.551092436974784,
+            "p95": 305.27172352941176,
+            "ciLo": 255.4378655462185,
+            "ciHi": 277.68449579831935
+          },
+          "opsPerSec": 3904.360875810483,
+          "equationsPerSec": 156174.4350324193,
+          "documentsPerSec": null,
+          "inputMBPerSec": 8.195253478326203,
+          "outputMBPerSec": 65.98369880119716
+        },
+        "math-core-annotated": {
+          "label": "math-core 0.9.1 (xmlns+annotation)",
+          "itersPerSample": 117,
+          "outputBytesPerOp": 24450,
+          "checksum": "794d4ce17ea502e8",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            261.6093504273504,
+            259.2773418803419,
+            289.23424786324784,
+            259.79884615384617,
+            278.7875982905983,
+            432.8073162393162,
+            455.31947863247865,
+            258.6803247863248,
+            259.19,
+            259.81931623931627,
+            258.66294017094015,
+            260.5479487179487,
+            282.6158547008547,
+            273.92953846153847,
+            289.88205128205124
+          ],
+          "stats": {
+            "n": 15,
+            "min": 258.66294017094015,
+            "max": 455.31947863247865,
+            "mean": 292.01081025641025,
+            "median": 261.6093504273504,
+            "stddev": 62.93728151592323,
+            "cv": 0.2155306560762561,
+            "mad": 2.9464102564102745,
+            "madPct": 0.011262633585524307,
+            "q1": 259.53809401709407,
+            "q3": 285.9250512820513,
+            "iqr": 26.386957264957232,
+            "p95": 439.5609649572649,
+            "ciLo": 259.2773418803419,
+            "ciHi": 282.6158547008547
+          },
+          "opsPerSec": 3822.493341183929,
+          "equationsPerSec": 152899.73364735715,
+          "documentsPerSec": null,
+          "inputMBPerSec": 8.023413523145067,
+          "outputMBPerSec": 93.45996219194706
+        }
+      },
+      "bloodSpeedupVs": {
+        "math-core": {
+          "median": 4.992214043216435,
+          "ciLo": 4.9696154837886874,
+          "ciHi": 5.025034359339697,
+          "perRound": [
+            5.025034359339697,
+            4.913458801187402,
+            5.000148390540417,
+            5.029872017651168,
+            4.74541270956254,
+            5.764594812515834,
+            5.413450317781468,
+            4.971097714682614,
+            4.992214043216435,
+            4.97297031413764,
+            4.992856702119865,
+            4.9696154837886874,
+            5.079674223588371,
+            4.780918248942262,
+            4.6382151145776565
+          ]
+        },
+        "math-core-annotated": {
+          "median": 5.0779510856347985,
+          "ciLo": 5.034050105982602,
+          "ciHi": 5.515140058245369,
+          "perRound": [
+            4.7091873851865405,
+            4.997515446632128,
+            5.642194460048991,
+            4.705898119124304,
+            5.172011856357019,
+            8.058000277794253,
+            8.123930667247052,
+            5.034050105982602,
+            5.072370983781298,
+            5.058270213520375,
+            5.045881163849953,
+            5.0779510856347985,
+            5.515140058245369,
+            5.113286598896705,
+            5.208309055268955
+          ]
+        }
+      }
+    },
+    {
+      "id": "suite/inline",
+      "group": "suite",
+      "kind": "math",
+      "comparable": true,
+      "description": "all corpus formulas, display=false",
+      "inputBytes": 2099,
+      "equationsPerOp": 40,
+      "articleStats": null,
+      "roundOrder": [
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood (FFI)",
+          "itersPerSample": 588,
+          "outputBytesPerOp": 25015,
+          "checksum": "97ca9aa106603cd8",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            51.30730272108843,
+            59.517210884353744,
+            51.883085034013604,
+            55.19709863945578,
+            56.01868197278912,
+            51.18409353741497,
+            51.43289795918368,
+            55.60826530612245,
+            51.17182653061224,
+            51.04573809523809,
+            51.132807823129255,
+            51.208136054421765,
+            51.34661224489796,
+            52.51989795918367,
+            57.21515986394558
+          ],
+          "stats": {
+            "n": 15,
+            "min": 51.04573809523809,
+            "max": 59.517210884353744,
+            "mean": 53.18592097505669,
+            "median": 51.43289795918368,
+            "stddev": 2.766568536536103,
+            "cv": 0.05201693391440147,
+            "mad": 0.387159863945584,
+            "madPct": 0.007527475201821757,
+            "q1": 51.19611479591836,
+            "q3": 55.40268197278911,
+            "iqr": 4.206567176870749,
+            "p95": 57.905775170068026,
+            "ciLo": 51.18409353741497,
+            "ciHi": 55.19709863945578
+          },
+          "opsPerSec": 19442.80877957886,
+          "equationsPerSec": 777712.3511831544,
+          "documentsPerSec": null,
+          "inputMBPerSec": 40.81045562833603,
+          "outputMBPerSec": 486.36186162116513
+        },
+        "math-core": {
+          "label": "math-core 0.9.1 (default)",
+          "itersPerSample": 117,
+          "outputBytesPerOp": 16668,
+          "checksum": "0c51a8232be7eb5d",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            254.09507692307693,
+            255.95500854700856,
+            284.0638034188034,
+            268.1737948717949,
+            283.1421538461538,
+            256.2407521367521,
+            256.7175555555556,
+            257.2858034188034,
+            293.71270085470087,
+            260.439452991453,
+            256.0467094017094,
+            257.40277777777777,
+            260.4965641025641,
+            258.52078632478634,
+            259.4974188034188
+          ],
+          "stats": {
+            "n": 15,
+            "min": 254.09507692307693,
+            "max": 293.71270085470087,
+            "mean": 264.1193572649573,
+            "median": 258.52078632478634,
+            "stddev": 12.456221119607742,
+            "cv": 0.04716133360536692,
+            "mad": 2.2800341880342216,
+            "madPct": 0.008819539118876715,
+            "q1": 256.47915384615385,
+            "q3": 264.3351794871795,
+            "iqr": 7.856025641025667,
+            "p95": 286.9584726495726,
+            "ciLo": 256.2407521367521,
+            "ciHi": 260.4965641025641
+          },
+          "opsPerSec": 3868.1609096750703,
+          "equationsPerSec": 154726.43638700282,
+          "documentsPerSec": null,
+          "inputMBPerSec": 8.119269749407973,
+          "outputMBPerSec": 64.47450604246407
+        },
+        "math-core-annotated": {
+          "label": "math-core 0.9.1 (xmlns+annotation)",
+          "itersPerSample": 117,
+          "outputBytesPerOp": 24218,
+          "checksum": "8cc7faa26145e70b",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            257.87264102564103,
+            260.0967606837607,
+            267.94507692307695,
+            280.47917094017095,
+            259.9718205128205,
+            259.59983760683764,
+            259.0242136752137,
+            259.09820512820517,
+            281.7000256410256,
+            281.0849316239316,
+            258.96478632478636,
+            281.72973504273506,
+            262.47141025641025,
+            311.62799145299147,
+            261.123735042735
+          ],
+          "stats": {
+            "n": 15,
+            "min": 257.87264102564103,
+            "max": 311.62799145299147,
+            "mean": 269.5193561253561,
+            "median": 261.123735042735,
+            "stddev": 15.097891449878363,
+            "cv": 0.056017837334310726,
+            "mad": 2.158948717948647,
+            "madPct": 0.008267914510319475,
+            "q1": 259.3490213675214,
+            "q3": 280.78205128205127,
+            "iqr": 21.433029914529868,
+            "p95": 290.69921196581197,
+            "ciLo": 259.09820512820517,
+            "ciHi": 280.47917094017095
+          },
+          "opsPerSec": 3829.602084377132,
+          "equationsPerSec": 153184.0833750853,
+          "documentsPerSec": null,
+          "inputMBPerSec": 8.0383347751076,
+          "outputMBPerSec": 92.74530327944538
+        }
+      },
+      "bloodSpeedupVs": {
+        "math-core": {
+          "median": 5.006257499694572,
+          "ciLo": 4.8584762873768135,
+          "ciHi": 5.054423700716292,
+          "perRound": [
+            4.952415415488958,
+            4.300520887048079,
+            5.475075416825664,
+            4.8584762873768135,
+            5.054423700716292,
+            5.006257499694572,
+            4.99131034302758,
+            4.626754709977913,
+            5.739734552547088,
+            5.1020802658498265,
+            5.007483850434867,
+            5.0265992400938275,
+            5.0732960309070485,
+            4.922339843952061,
+            4.535466114583775
+          ]
+        },
+        "math-core-annotated": {
+          "median": 5.071885026489201,
+          "ciLo": 5.026041661699938,
+          "ciHi": 5.164401398787621,
+          "perRound": [
+            5.026041661699938,
+            4.370110037399897,
+            5.164401398787621,
+            5.081411484546398,
+            4.640805734042456,
+            5.071885026489201,
+            5.036158255767955,
+            4.659347017963507,
+            5.50498281456703,
+            5.506530850812659,
+            5.064552434134998,
+            5.501659633604414,
+            5.111757110762271,
+            5.933522408881602,
+            4.563890683232774
+          ]
+        }
+      }
+    },
+    {
+      "id": "suite/display",
+      "group": "suite",
+      "kind": "math",
+      "comparable": true,
+      "description": "all corpus formulas, display=true",
+      "inputBytes": 2099,
+      "equationsPerOp": 40,
+      "articleStats": null,
+      "roundOrder": [
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood (FFI)",
+          "itersPerSample": 586,
+          "outputBytesPerOp": 25701,
+          "checksum": "3a9fa90825614bdc",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            56.28101365187713,
+            55.50736860068259,
+            51.60038395904437,
+            51.57974914675768,
+            56.53685494880546,
+            51.64228839590444,
+            51.79888054607508,
+            55.59253071672355,
+            67.2310409556314,
+            56.39005802047782,
+            51.28774573378839,
+            52.50157337883959,
+            52.18749829351536,
+            55.40584641638225,
+            53.658209897610924
+          ],
+          "stats": {
+            "n": 15,
+            "min": 51.28774573378839,
+            "max": 67.2310409556314,
+            "mean": 54.61340284414107,
+            "median": 53.658209897610924,
+            "stddev": 4.040644765217439,
+            "cv": 0.07398632121036054,
+            "mad": 2.0159215017064867,
+            "madPct": 0.03756967490255845,
+            "q1": 51.72058447098976,
+            "q3": 55.93677218430034,
+            "iqr": 4.216187713310575,
+            "p95": 59.74511075085323,
+            "ciLo": 51.79888054607508,
+            "ciHi": 56.28101365187713
+          },
+          "opsPerSec": 18636.477100301552,
+          "equationsPerSec": 745459.084012062,
+          "documentsPerSec": null,
+          "inputMBPerSec": 39.11796543353296,
+          "outputMBPerSec": 478.9760979548502
+        },
+        "math-core": {
+          "label": "math-core 0.9.1 (default)",
+          "itersPerSample": 118,
+          "outputBytesPerOp": 17074,
+          "checksum": "67abbf1baf78584d",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            280.21087288135595,
+            279.19853389830513,
+            265.5926779661017,
+            272.5935254237288,
+            258.32895762711865,
+            258.64030508474576,
+            259.5507542372882,
+            260.12871186440674,
+            364.1848559322034,
+            265.68539830508473,
+            255.81311016949152,
+            282.6042033898305,
+            272.63962711864406,
+            343.15548305084747,
+            257.7504152542373
+          ],
+          "stats": {
+            "n": 15,
+            "min": 255.81311016949152,
+            "max": 364.1848559322034,
+            "mean": 278.4051621468927,
+            "median": 265.68539830508473,
+            "stddev": 32.0551877191772,
+            "cv": 0.11513862556278384,
+            "mad": 7.356440677966077,
+            "madPct": 0.02768853962203345,
+            "q1": 259.09552966101694,
+            "q3": 279.70470338983057,
+            "iqr": 20.60917372881363,
+            "p95": 349.46429491525424,
+            "ciLo": 258.64030508474576,
+            "ciHi": 280.21087288135595
+          },
+          "opsPerSec": 3763.8500511484895,
+          "equationsPerSec": 150554.0020459396,
+          "documentsPerSec": null,
+          "inputMBPerSec": 7.900321257360679,
+          "outputMBPerSec": 64.26397577330931
+        },
+        "math-core-annotated": {
+          "label": "math-core 0.9.1 (xmlns+annotation)",
+          "itersPerSample": 117,
+          "outputBytesPerOp": 24624,
+          "checksum": "5ecd682263bafac6",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            259.0318376068376,
+            282.55985470085466,
+            264.05311965811967,
+            277.7739829059829,
+            262.423452991453,
+            264.5842051282051,
+            271.93329059829057,
+            262.24259829059827,
+            397.57797435897436,
+            334.1825384615385,
+            290.29059829059827,
+            285.36608547008547,
+            270.29600854700857,
+            391.6967777777778,
+            286.8463247863248
+          ],
+          "stats": {
+            "n": 15,
+            "min": 259.0318376068376,
+            "max": 397.57797435897436,
+            "mean": 293.39057663817664,
+            "median": 277.7739829059829,
+            "stddev": 45.08331108770526,
+            "cv": 0.15366311898730192,
+            "mad": 13.189777777777806,
+            "madPct": 0.04748384870242545,
+            "q1": 264.3186623931624,
+            "q3": 288.5684615384615,
+            "iqr": 24.249799145299107,
+            "p95": 393.4611367521368,
+            "ciLo": 264.5842051282051,
+            "ciHi": 290.29059829059827
+          },
+          "opsPerSec": 3600.0491822103663,
+          "equationsPerSec": 144001.96728841466,
+          "documentsPerSec": null,
+          "inputMBPerSec": 7.556503233459559,
+          "outputMBPerSec": 88.64761106274806
+        }
+      },
+      "bloodSpeedupVs": {
+        "math-core": {
+          "median": 5.0107406086974775,
+          "ciLo": 4.9787815588145525,
+          "ciHi": 5.284894361314747,
+          "perRound": [
+            4.9787815588145525,
+            5.029936401900914,
+            5.147106621859726,
+            5.284894361314747,
+            4.569213442471065,
+            5.008304494602094,
+            5.0107406086974775,
+            4.679202556723215,
+            5.416915322976248,
+            4.71156454935021,
+            4.9878017937716015,
+            5.382775890364693,
+            5.224232546753852,
+            6.193488688395601,
+            4.803559711478808
+          ]
+        },
+        "math-core-annotated": {
+          "median": 5.249790878326145,
+          "ciLo": 5.090492700772343,
+          "ciHi": 5.660038165790443,
+          "perRound": [
+            4.602472855394248,
+            5.090492700772343,
+            5.117270442555247,
+            5.385330241053409,
+            4.641635146296683,
+            5.123402028582225,
+            5.249790878326145,
+            4.7172272049797055,
+            5.913607296685363,
+            5.92626697316363,
+            5.660038165790443,
+            5.435381591537224,
+            5.179324884032516,
+            7.069592887980175,
+            5.345804963186003
+          ]
+        }
+      }
+    },
+    {
+      "id": "category/simple",
+      "group": "category",
+      "kind": "math",
+      "comparable": true,
+      "description": "corpus formulas of category \"simple\"",
+      "inputBytes": 184,
+      "equationsPerOp": 10,
+      "articleStats": null,
+      "roundOrder": [
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood (FFI)",
+          "itersPerSample": 5935,
+          "outputBytesPerOp": 2895,
+          "checksum": "078b9f16e7c21293",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            5.0696416175231676,
+            5.097375400168492,
+            5.180762931760742,
+            5.110890311710193,
+            5.596709182813816,
+            5.582159393428812,
+            5.051658129738837,
+            5.106813647851727,
+            5.0788737994945246,
+            8.657992417860152,
+            5.073853411962932,
+            5.091384330244313,
+            5.154732266217355,
+            5.353223251895535,
+            5.2077489469250215
+          ],
+          "stats": {
+            "n": 15,
+            "min": 5.051658129738837,
+            "max": 8.657992417860152,
+            "mean": 5.42758793597304,
+            "median": 5.110890311710193,
+            "stddev": 0.9109917945278807,
+            "cv": 0.16784468630899502,
+            "mad": 0.04384195450716177,
+            "madPct": 0.008578144282750512,
+            "q1": 5.0851290648694185,
+            "q3": 5.280486099410279,
+            "iqr": 0.1953570345408604,
+            "p95": 6.515094153327714,
+            "ciLo": 5.0788737994945246,
+            "ciHi": 5.2077489469250215
+          },
+          "opsPerSec": 195660.6264291715,
+          "equationsPerSec": 1956606.264291715,
+          "documentsPerSec": null,
+          "inputMBPerSec": 36.00155526296756,
+          "outputMBPerSec": 566.4375135124516
+        },
+        "math-core": {
+          "label": "math-core 0.9.1 (default)",
+          "itersPerSample": 1178,
+          "outputBytesPerOp": 1263,
+          "checksum": "2fe4d7f3e88f977b",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            26.215271646859083,
+            27.183288624787778,
+            26.672603565365026,
+            26.919283531409167,
+            28.335097623089986,
+            26.210432937181665,
+            26.093709677419355,
+            27.12304753820034,
+            26.25200509337861,
+            38.419291171477084,
+            35.54952716468591,
+            26.215620543293717,
+            26.827990662139218,
+            26.767341256366723,
+            27.26888285229202
+          ],
+          "stats": {
+            "n": 15,
+            "min": 26.093709677419355,
+            "max": 38.419291171477084,
+            "mean": 28.13689292586304,
+            "median": 26.827990662139218,
+            "stddev": 3.6785382099294024,
+            "cv": 0.13073718621390998,
+            "mad": 0.5759855687606077,
+            "madPct": 0.02146957541525697,
+            "q1": 26.233812818336162,
+            "q3": 27.2260857385399,
+            "iqr": 0.9922729202037388,
+            "p95": 36.41045636672326,
+            "ciLo": 26.215620543293717,
+            "ciHi": 27.26888285229202
+          },
+          "opsPerSec": 37274.50231340813,
+          "equationsPerSec": 372745.0231340813,
+          "documentsPerSec": null,
+          "inputMBPerSec": 6.858508425667096,
+          "outputMBPerSec": 47.07769642183446
+        },
+        "math-core-annotated": {
+          "label": "math-core 0.9.1 (xmlns+annotation)",
+          "itersPerSample": 1116,
+          "outputBytesPerOp": 2777,
+          "checksum": "5752c5227651bef1",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            27.77790681003584,
+            28.462595878136202,
+            26.55853494623656,
+            27.39262724014337,
+            28.29704211469534,
+            27.057057347670252,
+            26.786797491039426,
+            28.373,
+            26.270024193548387,
+            28.727890681003586,
+            26.47058154121864,
+            26.69141935483871,
+            29.66643727598566,
+            27.77686559139785,
+            27.913781362007168
+          ],
+          "stats": {
+            "n": 15,
+            "min": 26.270024193548387,
+            "max": 29.66643727598566,
+            "mean": 27.614837455197133,
+            "median": 27.77686559139785,
+            "stddev": 0.981308746324016,
+            "cv": 0.03553556119662522,
+            "mad": 0.7198082437275986,
+            "madPct": 0.02591394775480046,
+            "q1": 26.73910842293907,
+            "q3": 28.33502105734767,
+            "iqr": 1.5959126344086023,
+            "p95": 29.009454659498207,
+            "ciLo": 26.786797491039426,
+            "ciHi": 28.29704211469534
+          },
+          "opsPerSec": 36001.18223237137,
+          "equationsPerSec": 360011.8223237137,
+          "documentsPerSec": null,
+          "inputMBPerSec": 6.624217530756332,
+          "outputMBPerSec": 99.9752830592953
+        }
+      },
+      "bloodSpeedupVs": {
+        "math-core": {
+          "median": 5.168863438975653,
+          "ciLo": 5.148392990894883,
+          "ciHi": 5.267043878779997,
+          "perRound": [
+            5.171030543114971,
+            5.332800998704009,
+            5.148392990894883,
+            5.267043878779997,
+            5.062814003289725,
+            4.69539314266733,
+            5.165375210924727,
+            5.311148870609395,
+            5.168863438975653,
+            4.4374364537700215,
+            7.006415889128495,
+            5.149016228762236,
+            5.204536196372839,
+            5.000228833514203,
+            5.236213022210539
+          ]
+        },
+        "math-core-annotated": {
+          "median": 5.242467985825361,
+          "ciLo": 5.172411292472539,
+          "ciHi": 5.479264394946927,
+          "perRound": [
+            5.479264394946927,
+            5.583774716140268,
+            5.126375264812655,
+            5.359658605347239,
+            5.056014381020356,
+            4.847059254438558,
+            5.302575273917885,
+            5.555910584662829,
+            5.172411292472539,
+            3.3180775974973384,
+            5.217056818946985,
+            5.242467985825361,
+            5.755184894938391,
+            5.188811354273759,
+            5.360047430567712
+          ]
+        }
+      }
+    },
+    {
+      "id": "category/medium",
+      "group": "category",
+      "kind": "math",
+      "comparable": true,
+      "description": "corpus formulas of category \"medium\"",
+      "inputBytes": 378,
+      "equationsPerOp": 10,
+      "articleStats": null,
+      "roundOrder": [
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood (FFI)",
+          "itersPerSample": 3017,
+          "outputBytesPerOp": 5372,
+          "checksum": "ef81c0378d8d54de",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            9.882182963208484,
+            9.736574743122306,
+            9.671340735830295,
+            10.549043420616506,
+            9.625858800132582,
+            9.892238316208154,
+            9.589153463705667,
+            9.81083162081538,
+            10.162861783228372,
+            10.091823002983096,
+            9.662726549552536,
+            9.777400729201194,
+            10.057220086178324,
+            10.499739144845874,
+            9.952414650314882
+          ],
+          "stats": {
+            "n": 15,
+            "min": 9.589153463705667,
+            "max": 10.549043420616506,
+            "mean": 9.930760667329576,
+            "median": 9.882182963208484,
+            "stddev": 0.2964719643027096,
+            "cv": 0.02985390286144437,
+            "mad": 0.20964003977461232,
+            "madPct": 0.021213940336371563,
+            "q1": 9.703957739476301,
+            "q3": 10.07452154458071,
+            "iqr": 0.3705638051044087,
+            "p95": 10.514530427577064,
+            "ciLo": 9.671340735830295,
+            "ciHi": 10.091823002983096
+          },
+          "opsPerSec": 101192.21671193653,
+          "equationsPerSec": 1011922.1671193653,
+          "documentsPerSec": null,
+          "inputMBPerSec": 38.25065791711201,
+          "outputMBPerSec": 543.6045881765231
+        },
+        "math-core": {
+          "label": "math-core 0.9.1 (default)",
+          "itersPerSample": 578,
+          "outputBytesPerOp": 3455,
+          "checksum": "952a8845c6f4fff9",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            52.10353806228374,
+            53.08847577854671,
+            52.37172491349481,
+            52.4183875432526,
+            52.80127335640138,
+            53.0606384083045,
+            56.277352941176474,
+            51.16631833910035,
+            54.94046885813149,
+            55.73887889273357,
+            52.13787543252595,
+            57.03133564013841,
+            51.89986505190311,
+            53.08920415224914,
+            52.49444809688581
+          ],
+          "stats": {
+            "n": 15,
+            "min": 51.16631833910035,
+            "max": 57.03133564013841,
+            "mean": 53.3746523644752,
+            "median": 52.80127335640138,
+            "stddev": 1.7590835382481715,
+            "cv": 0.032957283285632646,
+            "mad": 0.6633979238754293,
+            "madPct": 0.012564051616664317,
+            "q1": 52.25480017301038,
+            "q3": 54.01483650519032,
+            "iqr": 1.7600363321799364,
+            "p95": 56.50354775086505,
+            "ciLo": 52.13787543252595,
+            "ciHi": 53.08920415224914
+          },
+          "opsPerSec": 18938.93719664934,
+          "equationsPerSec": 189389.37196649343,
+          "documentsPerSec": null,
+          "inputMBPerSec": 7.158918260333452,
+          "outputMBPerSec": 65.43402801442348
+        },
+        "math-core-annotated": {
+          "label": "math-core 0.9.1 (xmlns+annotation)",
+          "itersPerSample": 570,
+          "outputBytesPerOp": 5163,
+          "checksum": "cd2596c1afef182d",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            53.00916140350878,
+            53.00325438596491,
+            52.85103859649123,
+            53.12801754385965,
+            56.02350350877193,
+            52.462621052631576,
+            52.015880701754384,
+            58.14278421052632,
+            57.96367543859649,
+            60.29507719298246,
+            53.247577192982455,
+            53.34583157894737,
+            52.957642105263155,
+            52.62007543859649,
+            57.713499999999996
+          ],
+          "stats": {
+            "n": 15,
+            "min": 52.015880701754384,
+            "max": 60.29507719298246,
+            "mean": 54.58530935672514,
+            "median": 53.12801754385965,
+            "stddev": 2.6671010769860706,
+            "cv": 0.04886115162517573,
+            "mad": 0.5079421052631616,
+            "madPct": 0.009560720101099797,
+            "q1": 52.90434035087719,
+            "q3": 56.86850175438596,
+            "iqr": 3.9641614035087684,
+            "p95": 58.78847210526316,
+            "ciLo": 52.85103859649123,
+            "ciHi": 56.02350350877193
+          },
+          "opsPerSec": 18822.460280481075,
+          "equationsPerSec": 188224.60280481074,
+          "documentsPerSec": null,
+          "inputMBPerSec": 7.114889986021846,
+          "outputMBPerSec": 97.18036242812379
+        }
+      },
+      "bloodSpeedupVs": {
+        "math-core": {
+          "median": 5.395772628476211,
+          "ciLo": 5.2152886031131285,
+          "ciHi": 5.452479663451173,
+          "perRound": [
+            5.27247251505725,
+            5.452479663451173,
+            5.415146290882764,
+            4.969018085640714,
+            5.485357146073462,
+            5.363865761439061,
+            5.86885517623455,
+            5.2152886031131285,
+            5.406003744811227,
+            5.523172461135854,
+            5.395772628476211,
+            5.832975165864744,
+            5.160458318221483,
+            5.056240295103868,
+            5.274543911333613
+          ]
+        },
+        "math-core-annotated": {
+          "median": 5.456034078630393,
+          "ciLo": 5.364114548461882,
+          "ciHi": 5.703479657103388,
+          "perRound": [
+            5.364114548461882,
+            5.443726955765959,
+            5.464706501414968,
+            5.036287692211882,
+            5.820104436603651,
+            5.303412572124658,
+            5.42444970754,
+            5.926386921896237,
+            5.703479657103388,
+            5.97464671894855,
+            5.510616172352332,
+            5.456034078630393,
+            5.265634206219971,
+            5.0115602599924305,
+            5.798944480088961
+          ]
+        }
+      }
+    },
+    {
+      "id": "category/complex",
+      "group": "category",
+      "kind": "math",
+      "comparable": true,
+      "description": "corpus formulas of category \"complex\"",
+      "inputBytes": 896,
+      "equationsPerOp": 12,
+      "articleStats": null,
+      "roundOrder": [
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood (FFI)",
+          "itersPerSample": 1539,
+          "outputBytesPerOp": 9879,
+          "checksum": "19bd425d3aa39787",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            19.727899935022744,
+            19.691645224171538,
+            19.65708317089019,
+            19.82959259259259,
+            21.93713255360624,
+            19.697445743989604,
+            19.96456465237167,
+            21.273879792072776,
+            19.863359974009096,
+            19.654799220272906,
+            19.80543404808317,
+            19.732704353476283,
+            20.073086419753086,
+            20.023350227420405,
+            19.857618583495775
+          ],
+          "stats": {
+            "n": 15,
+            "min": 19.654799220272906,
+            "max": 21.93713255360624,
+            "mean": 20.05263976608187,
+            "median": 19.82959259259259,
+            "stddev": 0.6555004001454056,
+            "cv": 0.03268898298637742,
+            "mad": 0.13497205977908067,
+            "madPct": 0.006806597722511956,
+            "q1": 19.712672839506176,
+            "q3": 19.993957439896036,
+            "iqr": 0.2812846003898599,
+            "p95": 21.472855620532815,
+            "ciLo": 19.727899935022744,
+            "ciHi": 20.023350227420405
+          },
+          "opsPerSec": 50429.67954740297,
+          "equationsPerSec": 605156.1545688356,
+          "documentsPerSec": null,
+          "inputMBPerSec": 45.18499287447307,
+          "outputMBPerSec": 498.19480424879396
+        },
+        "math-core": {
+          "label": "math-core 0.9.1 (default)",
+          "itersPerSample": 274,
+          "outputBytesPerOp": 6796,
+          "checksum": "938f422d6c03a51c",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            106.65887226277371,
+            105.33403284671533,
+            105.22156204379561,
+            117.08213138686132,
+            111.16511678832116,
+            106.97600364963503,
+            118.17488686131388,
+            115.74062043795621,
+            117.18283211678833,
+            108.20950364963502,
+            106.39220072992701,
+            106.19211678832117,
+            107.11393065693431,
+            112.01358394160584,
+            106.73335766423357
+          ],
+          "stats": {
+            "n": 15,
+            "min": 105.22156204379561,
+            "max": 118.17488686131388,
+            "mean": 110.01271678832116,
+            "median": 107.11393065693431,
+            "stddev": 4.79268471621929,
+            "cv": 0.04356482465059963,
+            "mad": 1.7798978102189835,
+            "madPct": 0.01661686579236514,
+            "q1": 106.52553649635036,
+            "q3": 113.87710218978103,
+            "iqr": 7.351565693430672,
+            "p95": 117.480448540146,
+            "ciLo": 106.65887226277371,
+            "ciHi": 112.01358394160584
+          },
+          "opsPerSec": 9335.85383214823,
+          "equationsPerSec": 112030.24598577876,
+          "documentsPerSec": null,
+          "inputMBPerSec": 8.364925033604814,
+          "outputMBPerSec": 63.446462643279375
+        },
+        "math-core-annotated": {
+          "label": "math-core 0.9.1 (xmlns+annotation)",
+          "itersPerSample": 282,
+          "outputBytesPerOp": 9275,
+          "checksum": "2bde65bd8f993e81",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            115.88608510638298,
+            105.86212056737588,
+            106.16371985815603,
+            115.71704255319149,
+            119.07497872340426,
+            107.36921985815603,
+            106.4914645390071,
+            113.35669858156028,
+            131.28437943262412,
+            106.53370921985817,
+            106.88081914893617,
+            108.09467021276596,
+            118.0685035460993,
+            108.50874822695036,
+            107.51264893617021
+          ],
+          "stats": {
+            "n": 15,
+            "min": 105.86212056737588,
+            "max": 131.28437943262412,
+            "mean": 111.78698723404254,
+            "median": 108.09467021276596,
+            "stddev": 7.151594980927398,
+            "cv": 0.06397520103081837,
+            "mad": 1.9309503546099336,
+            "madPct": 0.017863511224088906,
+            "q1": 106.70726418439716,
+            "q3": 115.80156382978723,
+            "iqr": 9.094299645390066,
+            "p95": 122.73779893617021,
+            "ciLo": 106.53370921985817,
+            "ciHi": 115.88608510638298
+          },
+          "opsPerSec": 9251.149922856235,
+          "equationsPerSec": 111013.79907427482,
+          "documentsPerSec": null,
+          "inputMBPerSec": 8.289030330879188,
+          "outputMBPerSec": 85.80441553449158
+        }
+      },
+      "bloodSpeedupVs": {
+        "math-core": {
+          "median": 5.406499050282756,
+          "ciLo": 5.352857345570795,
+          "ciHi": 5.594147965719145,
+          "perRound": [
+            5.406499050282756,
+            5.349173806839541,
+            5.352857345570795,
+            5.904414366566348,
+            5.067440629110242,
+            5.430958157723432,
+            5.919231844971656,
+            5.440503639636259,
+            5.899446632902,
+            5.505500332866414,
+            5.371869178510832,
+            5.3815288004157145,
+            5.336196358499606,
+            5.594147965719145,
+            5.374932407702838
+          ]
+        },
+        "math-core-annotated": {
+          "median": 5.420238997403452,
+          "ciLo": 5.400787031077527,
+          "ciHi": 5.83557337413064,
+          "perRound": [
+            5.874223079398916,
+            5.375991663582782,
+            5.400787031077527,
+            5.83557337413064,
+            5.428010175551843,
+            5.450920959684239,
+            5.334023876466374,
+            5.328445008126823,
+            6.609374224925075,
+            5.420238997403452,
+            5.396540105581802,
+            5.477945053878186,
+            5.881930714447232,
+            5.419110538173385,
+            5.414176351716565
+          ]
+        }
+      }
+    },
+    {
+      "id": "category/matrix",
+      "group": "category",
+      "kind": "math",
+      "comparable": true,
+      "description": "corpus formulas of category \"matrix\"",
+      "inputBytes": 641,
+      "equationsPerOp": 8,
+      "articleStats": null,
+      "roundOrder": [
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood (FFI)",
+          "itersPerSample": 2204,
+          "outputBytesPerOp": 7359,
+          "checksum": "2c2bda3fd067cd33",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            13.83791606170599,
+            13.771375226860254,
+            13.820605716878404,
+            13.757609800362976,
+            13.940269056261343,
+            14.37295054446461,
+            13.768593012704175,
+            13.912199183303086,
+            15.14345281306715,
+            13.757696914700544,
+            15.204120689655172,
+            13.820647005444645,
+            13.915803539019963,
+            15.191938294010889,
+            13.737213248638838
+          ],
+          "stats": {
+            "n": 15,
+            "min": 13.737213248638838,
+            "max": 15.204120689655172,
+            "mean": 14.130159407138539,
+            "median": 13.83791606170599,
+            "stddev": 0.5646999127420262,
+            "cv": 0.03996415726610562,
+            "mad": 0.08021914700544563,
+            "madPct": 0.005797054025167712,
+            "q1": 13.769984119782215,
+            "q3": 14.156609800362975,
+            "iqr": 0.3866256805807602,
+            "p95": 15.195593012704174,
+            "ciLo": 13.771375226860254,
+            "ciHi": 14.37295054446461
+          },
+          "opsPerSec": 72265.21649219458,
+          "equationsPerSec": 578121.7319375566,
+          "documentsPerSec": null,
+          "inputMBPerSec": 46.322003771496725,
+          "outputMBPerSec": 531.7997281660599
+        },
+        "math-core": {
+          "label": "math-core 0.9.1 (default)",
+          "itersPerSample": 481,
+          "outputBytesPerOp": 5386,
+          "checksum": "218aed1cb956ec84",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            62.72444282744282,
+            62.13009771309772,
+            63.74079002079002,
+            62.73483783783784,
+            62.402713097713104,
+            63.686864864864866,
+            62.4282079002079,
+            67.92728066528066,
+            62.8144261954262,
+            63.68723908523909,
+            62.54037422037422,
+            64.0431288981289,
+            68.7431683991684,
+            63.35690644490644,
+            62.718130977130976
+          ],
+          "stats": {
+            "n": 15,
+            "min": 62.13009771309772,
+            "max": 68.7431683991684,
+            "mean": 63.71190727650728,
+            "median": 62.8144261954262,
+            "stddev": 1.9690473318779684,
+            "cv": 0.030905484014665845,
+            "mad": 0.5424802494802421,
+            "madPct": 0.008636236647175525,
+            "q1": 62.6292525987526,
+            "q3": 63.71401455301456,
+            "iqr": 1.0847619542619569,
+            "p95": 68.17204698544698,
+            "ciLo": 62.54037422037422,
+            "ciHi": 63.68723908523909
+          },
+          "opsPerSec": 15919.909813214445,
+          "equationsPerSec": 127359.27850571556,
+          "documentsPerSec": null,
+          "inputMBPerSec": 10.20466219027046,
+          "outputMBPerSec": 85.74463425397299
+        },
+        "math-core-annotated": {
+          "label": "math-core 0.9.1 (xmlns+annotation)",
+          "itersPerSample": 472,
+          "outputBytesPerOp": 7235,
+          "checksum": "ef4527259accfe64",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            63.89458474576271,
+            65.21759322033898,
+            68.99576483050848,
+            63.61492372881356,
+            68.93127754237288,
+            65.32058262711864,
+            63.7005529661017,
+            63.91615042372881,
+            63.81549576271187,
+            64.32145127118643,
+            65.60106991525424,
+            65.63963771186441,
+            65.07000423728813,
+            66.2278686440678,
+            65.13797033898305
+          ],
+          "stats": {
+            "n": 15,
+            "min": 63.61492372881356,
+            "max": 68.99576483050848,
+            "mean": 65.29366186440679,
+            "median": 65.13797033898305,
+            "stddev": 1.6997228755654425,
+            "cv": 0.026031973502959622,
+            "mad": 1.0898983050847448,
+            "madPct": 0.016732150225326786,
+            "q1": 63.90536758474576,
+            "q3": 65.62035381355932,
+            "iqr": 1.714986228813558,
+            "p95": 68.95062372881355,
+            "ciLo": 63.89458474576271,
+            "ciHi": 65.60106991525424
+          },
+          "opsPerSec": 15352.028851926494,
+          "equationsPerSec": 122816.23081541195,
+          "documentsPerSec": null,
+          "inputMBPerSec": 9.840650494084883,
+          "outputMBPerSec": 111.07192874368818
+        }
+      },
+      "bloodSpeedupVs": {
+        "math-core": {
+          "median": 4.534102202208016,
+          "ciLo": 4.431022333781862,
+          "ciHi": 4.61201132038277,
+          "perRound": [
+            4.532795440277437,
+            4.511539093925538,
+            4.61201132038277,
+            4.560009968896098,
+            4.4764353432392765,
+            4.431022333781862,
+            4.534102202208016,
+            4.882569590205732,
+            4.147959317522632,
+            4.629207888508375,
+            4.113383174005351,
+            4.633873426685386,
+            4.93993524746252,
+            4.1704294224183105,
+            4.56556434277858
+          ]
+        },
+        "math-core-annotated": {
+          "median": 4.626511431293356,
+          "ciLo": 4.544688470543389,
+          "ciHi": 4.741716471893402,
+          "perRound": [
+            4.617355999331416,
+            4.735735694219987,
+            4.992238852906964,
+            4.623980811487702,
+            4.944759478039776,
+            4.544688470543389,
+            4.626511431293356,
+            4.594252107922566,
+            4.214065084790046,
+            4.675306606184709,
+            4.3146901589572995,
+            4.74938964044199,
+            4.675978936813214,
+            4.359408744450784,
+            4.741716471893402
+          ]
+        }
+      }
+    },
+    {
+      "id": "variable/generated",
+      "group": "variable",
+      "kind": "math",
+      "comparable": true,
+      "description": "500 distinct seeded-random formulas (seed 1); defeats memoisation",
+      "inputBytes": 22829,
+      "equationsPerOp": 500,
+      "articleStats": null,
+      "roundOrder": [
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood (FFI)",
+          "itersPerSample": 55,
+          "outputBytesPerOp": 285615,
+          "checksum": "2e131758936deddb",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            559.3911454545454,
+            554.9848181818182,
+            550.2956,
+            714.9776363636363,
+            656.8728363636363,
+            564.909,
+            565.5447636363637,
+            558.312,
+            549.9061454545455,
+            549.5598545454545,
+            549.4771454545454,
+            566.4726909090909,
+            559.3831272727273,
+            592.4473636363637,
+            560.3341818181818
+          ],
+          "stats": {
+            "n": 15,
+            "min": 549.4771454545454,
+            "max": 714.9776363636363,
+            "mean": 576.8578872727272,
+            "median": 559.3911454545454,
+            "stddev": 46.85373232400388,
+            "cv": 0.08122231377561515,
+            "mad": 7.081545454545562,
+            "madPct": 0.012659380671446452,
+            "q1": 552.6402090909091,
+            "q3": 566.0087272727274,
+            "iqr": 13.368518181818217,
+            "p95": 674.3042763636363,
+            "ciLo": 554.9848181818182,
+            "ciHi": 565.5447636363637
+          },
+          "opsPerSec": 1787.6578993531054,
+          "equationsPerSec": 893828.9496765527,
+          "documentsPerSec": null,
+          "inputMBPerSec": 40.81044218433204,
+          "outputMBPerSec": 510.5819109237372
+        },
+        "math-core": {
+          "label": "math-core 0.9.1 (default)",
+          "itersPerSample": 11,
+          "outputBytesPerOp": 183691,
+          "checksum": "ab28157c5489d5cb",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            3234.787909090909,
+            2969.1335454545456,
+            3033.2454545454543,
+            5293.295545454545,
+            3324.0427272727275,
+            3261.222272727273,
+            3248.2951818181823,
+            3051.335090909091,
+            2997.001636363636,
+            2930.0824545454543,
+            2947.2175454545454,
+            3272.295909090909,
+            3236.790727272727,
+            3273.2996363636366,
+            3020.678090909091
+          ],
+          "stats": {
+            "n": 15,
+            "min": 2930.0824545454543,
+            "max": 5293.295545454545,
+            "mean": 3272.8482484848478,
+            "median": 3234.787909090909,
+            "stddev": 576.3332678424324,
+            "cv": 0.17609532250975696,
+            "mad": 183.4528181818182,
+            "madPct": 0.0567124718335475,
+            "q1": 3008.8398636363636,
+            "q3": 3266.759090909091,
+            "iqr": 257.9192272727273,
+            "p95": 3914.8185727272707,
+            "ciLo": 2997.001636363636,
+            "ciHi": 3261.222272727273
+          },
+          "opsPerSec": 309.1392784020377,
+          "equationsPerSec": 154569.63920101884,
+          "documentsPerSec": null,
+          "inputMBPerSec": 7.057340586640119,
+          "outputMBPerSec": 56.78610318894871
+        },
+        "math-core-annotated": {
+          "label": "math-core 0.9.1 (xmlns+annotation)",
+          "itersPerSample": 11,
+          "outputBytesPerOp": 273604,
+          "checksum": "f3e8e4fbf7c81564",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            2978.8528181818183,
+            3244.0835454545454,
+            3012.777818181818,
+            2960.987181818182,
+            3035.5844545454543,
+            3174.817363636364,
+            3171.8954545454544,
+            3374.619181818182,
+            2982.2938181818186,
+            3081.6278181818184,
+            3002.466454545455,
+            2974.3451818181816,
+            2975.3407272727272,
+            3327.1485454545455,
+            3036.2867272727276
+          ],
+          "stats": {
+            "n": 15,
+            "min": 2960.987181818182,
+            "max": 3374.619181818182,
+            "mean": 3088.8751393939397,
+            "median": 3035.5844545454543,
+            "stddev": 136.6785016876103,
+            "cv": 0.0442486327609952,
+            "mad": 60.24372727272703,
+            "madPct": 0.01984584127861067,
+            "q1": 2980.5733181818186,
+            "q3": 3173.3564090909094,
+            "iqr": 192.7830909090908,
+            "p95": 3341.3897363636365,
+            "ciLo": 2978.8528181818183,
+            "ciHi": 3171.8954545454544
+          },
+          "opsPerSec": 329.4258535626014,
+          "equationsPerSec": 164712.9267813007,
+          "documentsPerSec": null,
+          "inputMBPerSec": 7.520462810980628,
+          "outputMBPerSec": 90.13223123814198
+        }
+      },
+      "bloodSpeedupVs": {
+        "math-core": {
+          "median": 5.51202927035116,
+          "ciLo": 5.3636763054385295,
+          "ciHi": 5.77661723434441,
+          "perRound": [
+            5.782694158418279,
+            5.349936517509979,
+            5.51202927035116,
+            7.403442116562069,
+            5.06040521583173,
+            5.773004630351566,
+            5.743657073106214,
+            5.465286597653447,
+            5.45002390159934,
+            5.3316894061866105,
+            5.3636763054385295,
+            5.77661723434441,
+            5.786357452456069,
+            5.525047181023063,
+            5.390851011636562
+          ]
+        },
+        "math-core-annotated": {
+          "median": 5.464224452978325,
+          "ciLo": 5.325014717027496,
+          "ciHi": 5.608566568896627,
+          "perRound": [
+            5.3251697714329875,
+            5.8453554749163485,
+            5.474835376081178,
+            4.14137034673939,
+            4.621266532119154,
+            5.620050952695681,
+            5.608566568896627,
+            6.044325004331237,
+            5.423277849925994,
+            5.607447110070764,
+            5.464224452978325,
+            5.25064178653497,
+            5.318967595213325,
+            5.615939490443417,
+            5.41870695344791
+          ]
+        }
+      }
+    },
+    {
+      "id": "formula/pythagoras",
+      "group": "formula",
+      "kind": "math",
+      "comparable": true,
+      "description": "single formula (simple): 11 bytes of TeX",
+      "inputBytes": 11,
+      "equationsPerOp": 1,
+      "articleStats": null,
+      "roundOrder": [
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood (FFI)",
+          "itersPerSample": 69165,
+          "outputBytesPerOp": 276,
+          "checksum": "399930c107da627d",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            0.4356392973324658,
+            0.44818956119424563,
+            0.44385202053061523,
+            0.43989516373888526,
+            0.43633185859900236,
+            0.48033600809658067,
+            0.43432517891997396,
+            0.43474670714956987,
+            0.46483214053350685,
+            0.4408242463673824,
+            0.43161204366370276,
+            0.4340666088339478,
+            0.4489887370780019,
+            0.4486772934287573,
+            0.43268932263428034
+          ],
+          "stats": {
+            "n": 15,
+            "min": 0.43161204366370276,
+            "max": 0.48033600809658067,
+            "mean": 0.4436670792067279,
+            "median": 0.43989516373888526,
+            "stddev": 0.013448014940851948,
+            "cv": 0.03031104981892472,
+            "mad": 0.005828554904937444,
+            "madPct": 0.013249872663744904,
+            "q1": 0.43453594303477194,
+            "q3": 0.4484334273115015,
+            "iqr": 0.013897484276729544,
+            "p95": 0.469483300802429,
+            "ciLo": 0.43474670714956987,
+            "ciHi": 0.4486772934287573
+          },
+          "opsPerSec": 2273268.9113935884,
+          "equationsPerSec": 2273268.9113935884,
+          "documentsPerSec": null,
+          "inputMBPerSec": 25.00595802532947,
+          "outputMBPerSec": 627.4222195446304
+        },
+        "math-core": {
+          "label": "math-core 0.9.1 (default)",
+          "itersPerSample": 13253,
+          "outputBytesPerOp": 132,
+          "checksum": "74187da51dc8ff6a",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            2.286685429714027,
+            2.5155601750547043,
+            2.4221233682939713,
+            2.2113020448200404,
+            2.503027691843356,
+            2.348236852033502,
+            2.343893684448804,
+            2.392297970270882,
+            2.2601878065343697,
+            2.265881762619784,
+            2.269060665509696,
+            2.2501068437334943,
+            2.4007936316305742,
+            2.3609023617294196,
+            2.2582215347468497
+          ],
+          "stats": {
+            "n": 15,
+            "min": 2.2113020448200404,
+            "max": 2.5155601750547043,
+            "mean": 2.3392187881988984,
+            "median": 2.343893684448804,
+            "stddev": 0.09340975312453718,
+            "cv": 0.03993202927224213,
+            "mad": 0.07801192182901984,
+            "madPct": 0.03328304621775766,
+            "q1": 2.263034784577077,
+            "q3": 2.396545800950728,
+            "iqr": 0.13351101637365126,
+            "p95": 2.50678743680676,
+            "ciLo": 2.265881762619784,
+            "ciHi": 2.4007936316305742
+          },
+          "opsPerSec": 426640.51131447224,
+          "equationsPerSec": 426640.51131447224,
+          "documentsPerSec": null,
+          "inputMBPerSec": 4.693045624459195,
+          "outputMBPerSec": 56.316547493510335
+        },
+        "math-core-annotated": {
+          "label": "math-core 0.9.1 (xmlns+annotation)",
+          "itersPerSample": 13042,
+          "outputBytesPerOp": 276,
+          "checksum": "399930c107da627d",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            2.340069391197669,
+            2.3585047538721056,
+            2.452824106732096,
+            2.4334031590246896,
+            2.350636865511425,
+            2.4054812912130044,
+            2.4447057966569545,
+            2.3584165005367277,
+            2.2796724428768593,
+            2.304016868578439,
+            2.271418110719215,
+            2.503756095690845,
+            2.3517015795123446,
+            2.4527987271890814,
+            2.3132191381689924
+          ],
+          "stats": {
+            "n": 15,
+            "min": 2.271418110719215,
+            "max": 2.503756095690845,
+            "mean": 2.37470832183203,
+            "median": 2.3584165005367277,
+            "stddev": 0.07043775787415008,
+            "cv": 0.029661646117367817,
+            "mad": 0.054399631958288897,
+            "madPct": 0.02306616831501503,
+            "q1": 2.3266442646833307,
+            "q3": 2.439054477840822,
+            "iqr": 0.11241021315749133,
+            "p95": 2.468103703419721,
+            "ciLo": 2.3132191381689924,
+            "ciHi": 2.4447057966569545
+          },
+          "opsPerSec": 424013.3156176699,
+          "equationsPerSec": 424013.3156176699,
+          "documentsPerSec": null,
+          "inputMBPerSec": 4.664146471794369,
+          "outputMBPerSec": 117.02767511047689
+        }
+      },
+      "bloodSpeedupVs": {
+        "math-core": {
+          "median": 5.2571764361554045,
+          "ciLo": 5.1401023906734045,
+          "ciHi": 5.398143669046194,
+          "perRound": [
+            5.249033876686525,
+            5.612714781557482,
+            5.457051576330275,
+            5.02688419219047,
+            5.736522883935661,
+            4.888737909403919,
+            5.3966332098850645,
+            5.502739712408766,
+            4.862374198006746,
+            5.1401023906734045,
+            5.2571764361554045,
+            5.183782391780965,
+            5.347113264477032,
+            5.261916295535229,
+            5.219036885399537
+          ]
+        },
+        "math-core-annotated": {
+          "median": 5.3715755339945925,
+          "ciLo": 5.237774102791777,
+          "ciHi": 5.526220436711766,
+          "perRound": [
+            5.3715755339945925,
+            5.262292918174254,
+            5.526220436711766,
+            5.531779750297775,
+            5.387268472806398,
+            5.007913732608063,
+            5.628745270389679,
+            5.42480589674792,
+            4.90429177349997,
+            5.226611030506416,
+            5.262638390343494,
+            5.768137987892676,
+            5.237774102791777,
+            5.466732466991995,
+            5.346143334635004
+          ]
+        }
+      }
+    },
+    {
+      "id": "formula/quadratic",
+      "group": "formula",
+      "kind": "math",
+      "comparable": true,
+      "description": "single formula (medium): 32 bytes of TeX",
+      "inputBytes": 32,
+      "equationsPerOp": 1,
+      "articleStats": null,
+      "roundOrder": [
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood (FFI)",
+          "itersPerSample": 41253,
+          "outputBytesPerOp": 411,
+          "checksum": "c5c7b88aebd59474",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            0.7405960051390202,
+            0.7368983831478922,
+            0.731638402055608,
+            0.7389297020822728,
+            0.7338137589993455,
+            0.7415847089908613,
+            0.738104186362204,
+            0.7307983176981068,
+            0.7399135335611955,
+            0.7347220565777035,
+            0.7336843138680823,
+            0.7371371294208906,
+            0.7440026664727414,
+            0.7406450682374615,
+            0.7522938452960997
+          ],
+          "stats": {
+            "n": 15,
+            "min": 0.7307983176981068,
+            "max": 0.7522938452960997,
+            "mean": 0.7383174718606323,
+            "median": 0.738104186362204,
+            "stddev": 0.005419170378995056,
+            "cv": 0.007339891829104647,
+            "mad": 0.003382129784500476,
+            "madPct": 0.004582184801267054,
+            "q1": 0.7342679077885246,
+            "q3": 0.7406205366882408,
+            "iqr": 0.006352628899716217,
+            "p95": 0.7464900201197489,
+            "ciLo": 0.7338137589993455,
+            "ciHi": 0.7406450682374615
+          },
+          "opsPerSec": 1354822.2845457185,
+          "equationsPerSec": 1354822.2845457185,
+          "documentsPerSec": null,
+          "inputMBPerSec": 43.35431310546299,
+          "outputMBPerSec": 556.8319589482902
+        },
+        "math-core": {
+          "label": "math-core 0.9.1 (default)",
+          "itersPerSample": 6937,
+          "outputBytesPerOp": 268,
+          "checksum": "cb52a5fe36b11999",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            4.321327951564077,
+            4.347730575176589,
+            4.326723655758974,
+            4.329057661813464,
+            4.282534813319879,
+            4.267216808418625,
+            4.5232688482052765,
+            4.3926633991639035,
+            4.343686752198357,
+            4.3116455240017295,
+            4.277874153092115,
+            4.387777425400029,
+            4.335902119071645,
+            4.370437509009658,
+            4.3120196050165776
+          ],
+          "stats": {
+            "n": 15,
+            "min": 4.267216808418625,
+            "max": 4.5232688482052765,
+            "mean": 4.341991120080726,
+            "median": 4.329057661813464,
+            "stddev": 0.06227329663844625,
+            "cv": 0.014342105940854267,
+            "mad": 0.018672913363125154,
+            "madPct": 0.00431338984644131,
+            "q1": 4.311832564509153,
+            "q3": 4.359084042093124,
+            "iqr": 0.04725147758397075,
+            "p95": 4.431845033876315,
+            "ciLo": 4.3116455240017295,
+            "ciHi": 4.347730575176589
+          },
+          "opsPerSec": 230997.15414303236,
+          "equationsPerSec": 230997.15414303236,
+          "documentsPerSec": null,
+          "inputMBPerSec": 7.391908932577035,
+          "outputMBPerSec": 61.90723731033267
+        },
+        "math-core-annotated": {
+          "label": "math-core 0.9.1 (xmlns+annotation)",
+          "itersPerSample": 6887,
+          "outputBytesPerOp": 433,
+          "checksum": "9f18b6ae61143636",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            4.692955713663424,
+            4.416033977058225,
+            4.3781491215333235,
+            4.428165093654712,
+            4.392110352838682,
+            4.388341222593292,
+            4.777487294903441,
+            4.411135617830696,
+            4.363387686946421,
+            4.786919994191956,
+            4.53489632641208,
+            4.470261361986351,
+            4.435323943661972,
+            4.417453753448527,
+            4.41147611441847
+          ],
+          "stats": {
+            "n": 15,
+            "min": 4.363387686946421,
+            "max": 4.786919994191956,
+            "mean": 4.4869398383427725,
+            "median": 4.417453753448527,
+            "stddev": 0.1445824060580118,
+            "cv": 0.03222294286687216,
+            "mad": 0.029112530855234908,
+            "madPct": 0.006590341966230645,
+            "q1": 4.401622985334688,
+            "q3": 4.502578844199215,
+            "iqr": 0.10095585886452696,
+            "p95": 4.7803171046899955,
+            "ciLo": 4.392110352838682,
+            "ciHi": 4.470261361986351
+          },
+          "opsPerSec": 226374.7524734901,
+          "equationsPerSec": 226374.7524734901,
+          "documentsPerSec": null,
+          "inputMBPerSec": 7.243992079151684,
+          "outputMBPerSec": 98.0202678210212
+        }
+      },
+      "bloodSpeedupVs": {
+        "math-core": {
+          "median": 5.868403548527107,
+          "ciLo": 5.830674136317004,
+          "ciHi": 5.900852778794759,
+          "perRound": [
+            5.83493284000756,
+            5.900040866698467,
+            5.913745975611217,
+            5.858551428660077,
+            5.835996887220669,
+            5.754186617770743,
+            6.128225434539954,
+            6.010773824712765,
+            5.870532913882845,
+            5.868403548527107,
+            5.830674136317004,
+            5.952457487587354,
+            5.827804542190445,
+            5.900852778794759,
+            5.731828901669912
+          ]
+        },
+        "math-core-annotated": {
+          "median": 5.992674379140978,
+          "ciLo": 5.961435547925516,
+          "ciHi": 6.064355170249362,
+          "perRound": [
+            6.336728366206202,
+            5.992731261254439,
+            5.984034065506259,
+            5.992674379140978,
+            5.985320251868702,
+            5.917518483579427,
+            6.472646251269225,
+            6.036050591529876,
+            5.897158909832998,
+            6.515280099918567,
+            6.180991252904805,
+            6.064355170249362,
+            5.961435547925516,
+            5.964332907746073,
+            5.864033239142255
+          ]
+        }
+      }
+    },
+    {
+      "id": "formula/fourier-transform",
+      "group": "formula",
+      "kind": "math",
+      "comparable": true,
+      "description": "single formula (complex): 62 bytes of TeX",
+      "inputBytes": 62,
+      "equationsPerOp": 1,
+      "articleStats": null,
+      "roundOrder": [
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood (FFI)",
+          "itersPerSample": 21684,
+          "outputBytesPerOp": 797,
+          "checksum": "f1e6bc73c0f5dec5",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            1.3872846338313964,
+            1.3833295056262682,
+            1.3899940509131157,
+            1.3894737594539752,
+            1.3927708909795242,
+            1.5219896698026194,
+            1.3972915052573325,
+            1.5819423999262128,
+            1.437010975834717,
+            1.4375335270245342,
+            1.426500461169526,
+            1.4023259546209186,
+            1.4411882494004795,
+            1.4213888581442538,
+            1.4116416251614095
+          ],
+          "stats": {
+            "n": 15,
+            "min": 1.3833295056262682,
+            "max": 1.5819423999262128,
+            "mean": 1.4281110711430856,
+            "median": 1.4116416251614095,
+            "stddev": 0.05517302609773744,
+            "cv": 0.038633567943406506,
+            "mad": 0.02216786570743423,
+            "madPct": 0.01570360728410762,
+            "q1": 1.3913824709463198,
+            "q3": 1.4372722514296257,
+            "iqr": 0.04588978048330583,
+            "p95": 1.5399754888396973,
+            "ciLo": 1.3927708909795242,
+            "ciHi": 1.437010975834717
+          },
+          "opsPerSec": 708395.0927599336,
+          "equationsPerSec": 708395.0927599336,
+          "documentsPerSec": null,
+          "inputMBPerSec": 43.92049575111588,
+          "outputMBPerSec": 564.590888929667
+        },
+        "math-core": {
+          "label": "math-core 0.9.1 (default)",
+          "itersPerSample": 3973,
+          "outputBytesPerOp": 560,
+          "checksum": "59673370d06beb90",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            7.618179964762144,
+            7.555792096652404,
+            7.685044299018374,
+            7.5564223508683614,
+            7.508208910143469,
+            7.8557616410772715,
+            8.169424867858043,
+            7.550064938333753,
+            8.38783866096149,
+            8.11114195821797,
+            9.252975836899068,
+            7.6635487037503145,
+            8.287306569343064,
+            8.321342813994463,
+            7.590397936068462
+          ],
+          "stats": {
+            "n": 15,
+            "min": 7.508208910143469,
+            "max": 9.252975836899068,
+            "mean": 7.940896769863242,
+            "median": 7.685044299018374,
+            "stddev": 0.48402896001046014,
+            "cv": 0.06095394185797936,
+            "mad": 0.17071734205889744,
+            "madPct": 0.022214230057294986,
+            "q1": 7.573410143468411,
+            "q3": 8.228365718600553,
+            "iqr": 0.6549555751321421,
+            "p95": 8.647379813742763,
+            "ciLo": 7.5564223508683614,
+            "ciHi": 8.287306569343064
+          },
+          "opsPerSec": 130122.86736300687,
+          "equationsPerSec": 130122.86736300687,
+          "documentsPerSec": null,
+          "inputMBPerSec": 8.067617776506426,
+          "outputMBPerSec": 72.86880572328384
+        },
+        "math-core-annotated": {
+          "label": "math-core 0.9.1 (xmlns+annotation)",
+          "itersPerSample": 3953,
+          "outputBytesPerOp": 755,
+          "checksum": "e5776e6a22ad86dd",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            7.638855552744751,
+            7.603212749810271,
+            8.191693144447255,
+            7.631072097141412,
+            7.574942828231722,
+            8.124338224133568,
+            7.674087781431824,
+            7.58674095623577,
+            8.419466734125981,
+            7.696974196812548,
+            7.634123703516316,
+            7.742266126992158,
+            7.628905135340248,
+            7.683412092081963,
+            7.8348492284341
+          ],
+          "stats": {
+            "n": 15,
+            "min": 7.574942828231722,
+            "max": 8.419466734125981,
+            "mean": 7.777662703431992,
+            "median": 7.674087781431824,
+            "stddev": 0.25713115987446206,
+            "cv": 0.03306020969011676,
+            "mad": 0.06817834556033375,
+            "madPct": 0.008884228002355884,
+            "q1": 7.62998861624083,
+            "q3": 7.788557677713129,
+            "iqr": 0.1585690614722992,
+            "p95": 8.260025221350872,
+            "ciLo": 7.631017923096382,
+            "ciHi": 7.8348492284341
+          },
+          "opsPerSec": 130308.64755281975,
+          "equationsPerSec": 130308.64755281975,
+          "documentsPerSec": null,
+          "inputMBPerSec": 8.079136148274824,
+          "outputMBPerSec": 98.38302890237891
+        }
+      },
+      "bloodSpeedupVs": {
+        "math-core": {
+          "median": 5.491432528681796,
+          "ciLo": 5.390842785968199,
+          "ciHi": 5.83700389350836,
+          "perRound": [
+            5.491432528681796,
+            5.462033496662609,
+            5.528832511167879,
+            5.438333973171128,
+            5.390842785968199,
+            5.161507858391741,
+            5.846614566194989,
+            4.7726547683947995,
+            5.83700389350836,
+            5.642401937578976,
+            6.48648639714631,
+            5.464884022503848,
+            5.7503289891452445,
+            5.854374590257233,
+            5.377000650006027
+          ]
+        },
+        "math-core-annotated": {
+          "median": 5.492059166443138,
+          "ciLo": 5.35164474973771,
+          "ciHi": 5.521017493457912,
+          "perRound": [
+            5.506336166679648,
+            5.496313581750795,
+            5.893329643436936,
+            5.492059166443138,
+            5.438757283981092,
+            5.337971988461118,
+            5.4921165358537865,
+            4.795838936101366,
+            5.859013518832286,
+            5.354291953624247,
+            5.35164474973771,
+            5.521017493457912,
+            5.293482748359764,
+            5.405566568260091,
+            5.550168745936668
+          ]
+        }
+      }
+    },
+    {
+      "id": "formula/generic-5x5",
+      "group": "formula",
+      "kind": "math",
+      "comparable": true,
+      "description": "single formula (matrix): 144 bytes of TeX",
+      "inputBytes": 144,
+      "equationsPerOp": 1,
+      "articleStats": null,
+      "roundOrder": [
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ],
+        [
+          "math-core-annotated",
+          "blood",
+          "math-core"
+        ],
+        [
+          "math-core",
+          "blood",
+          "math-core-annotated"
+        ],
+        [
+          "blood",
+          "math-core",
+          "math-core-annotated"
+        ],
+        [
+          "math-core-annotated",
+          "math-core",
+          "blood"
+        ],
+        [
+          "math-core",
+          "math-core-annotated",
+          "blood"
+        ],
+        [
+          "blood",
+          "math-core-annotated",
+          "math-core"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood (FFI)",
+          "itersPerSample": 10587,
+          "outputBytesPerOp": 1243,
+          "checksum": "05207c24f5d9ec10",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            2.8774269386984037,
+            2.9938279965996033,
+            3.027121186360631,
+            2.8520546897138,
+            2.8317575328232736,
+            2.8465800510059505,
+            2.8338147728346086,
+            2.855176631718145,
+            2.866878152451119,
+            3.539932275432134,
+            2.9728986492868614,
+            2.916158874090866,
+            2.930109851704921,
+            2.865081987342968,
+            2.859296023424955
+          ],
+          "stats": {
+            "n": 15,
+            "min": 2.8317575328232736,
+            "max": 3.539932275432134,
+            "mean": 2.9378743742325493,
+            "median": 2.866878152451119,
+            "stddev": 0.17730592732359304,
+            "cv": 0.06035177299570886,
+            "mad": 0.03306337961651051,
+            "madPct": 0.011532886247098447,
+            "q1": 2.8536156607159726,
+            "q3": 2.9515042504958915,
+            "iqr": 0.09788858977991888,
+            "p95": 3.180964513082081,
+            "ciLo": 2.8520546897138,
+            "ciHi": 2.930109851704921
+          },
+          "opsPerSec": 348811.4760458241,
+          "equationsPerSec": 348811.4760458241,
+          "documentsPerSec": null,
+          "inputMBPerSec": 50.228852550598674,
+          "outputMBPerSec": 433.5726647249594
+        },
+        "math-core": {
+          "label": "math-core 0.9.1 (default)",
+          "itersPerSample": 2320,
+          "outputBytesPerOp": 900,
+          "checksum": "1c7d08af4f5cb13f",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            14.225459051724139,
+            13.565480172413793,
+            12.773243103448275,
+            13.203512068965518,
+            12.893867241379311,
+            13.243121551724139,
+            12.789247413793104,
+            12.89708922413793,
+            12.77431853448276,
+            13.892740086206896,
+            13.652096551724139,
+            13.140198706896552,
+            12.969065086206896,
+            13.488165948275862,
+            12.864458620689655
+          ],
+          "stats": {
+            "n": 15,
+            "min": 12.773243103448275,
+            "max": 14.225459051724139,
+            "mean": 13.224804224137927,
+            "median": 13.140198706896552,
+            "stddev": 0.4497710538329795,
+            "cv": 0.034009656869782384,
+            "mad": 0.34796724137931,
+            "madPct": 0.026481124763865372,
+            "q1": 12.879162931034482,
+            "q3": 13.526823060344828,
+            "iqr": 0.6476601293103457,
+            "p95": 13.992555775862069,
+            "ciLo": 12.864458620689655,
+            "ciHi": 13.488165948275862
+          },
+          "opsPerSec": 76102.34991919537,
+          "equationsPerSec": 76102.34991919537,
+          "documentsPerSec": null,
+          "inputMBPerSec": 10.958738388364134,
+          "outputMBPerSec": 68.49211492727584
+        },
+        "math-core-annotated": {
+          "label": "math-core 0.9.1 (xmlns+annotation)",
+          "itersPerSample": 2310,
+          "outputBytesPerOp": 1225,
+          "checksum": "d28edc8cb6d5bb88",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            13.063909523809524,
+            13.238390043290044,
+            14.267489177489178,
+            12.955661471861472,
+            13.129275324675325,
+            13.088566233766233,
+            13.042847619047619,
+            13.023451948051948,
+            12.998053246753248,
+            18.8413329004329,
+            13.842387445887447,
+            13.320445454545455,
+            13.15349393939394,
+            13.499944588744588,
+            13.093532467532468
+          ],
+          "stats": {
+            "n": 15,
+            "min": 12.955661471861472,
+            "max": 18.8413329004329,
+            "mean": 13.637252092352092,
+            "median": 13.129275324675325,
+            "stddev": 1.4837386795148655,
+            "cv": 0.10880041444324118,
+            "mad": 0.10911471861471966,
+            "madPct": 0.008310795220330866,
+            "q1": 13.05337857142857,
+            "q3": 13.410195021645022,
+            "iqr": 0.35681645021645103,
+            "p95": 15.63964229437229,
+            "ciLo": 13.063909523809524,
+            "ciHi": 13.320445454545455
+          },
+          "opsPerSec": 76165.66606083639,
+          "equationsPerSec": 76165.66606083639,
+          "documentsPerSec": null,
+          "inputMBPerSec": 10.96785591276044,
+          "outputMBPerSec": 93.30294092452458
+        }
+      },
+      "bloodSpeedupVs": {
+        "math-core": {
+          "median": 4.517089794328036,
+          "ciLo": 4.499169905912785,
+          "ciHi": 4.629473662123384,
+          "perRound": [
+            4.943812425054652,
+            4.531148812764626,
+            4.219600840891659,
+            4.629473662123384,
+            4.55330906404408,
+            4.652291983513397,
+            4.513085165760596,
+            4.517089794328036,
+            4.45582890349246,
+            3.9245779312291935,
+            4.5921836437306744,
+            4.505995480439352,
+            4.426136132288925,
+            4.7077766039025555,
+            4.499169905912785
+          ]
+        },
+        "math-core-annotated": {
+          "median": 4.57928537663219,
+          "ciLo": 4.540135962485619,
+          "ciHi": 4.6364405047014685,
+          "perRound": [
+            4.540135962485619,
+            4.421893996023231,
+            4.713220350005982,
+            4.542571192125897,
+            4.6364405047014685,
+            4.597996894252412,
+            4.602575914304066,
+            4.561347204713878,
+            4.533870138722217,
+            5.322512250077683,
+            4.6561921810580245,
+            4.56780512642618,
+            4.489078773528035,
+            4.711887704569399,
+            4.57928537663219
+          ]
+        }
+      }
+    },
+    {
+      "id": "article/small",
+      "group": "article",
+      "kind": "document",
+      "comparable": false,
+      "description": "Blood-only native whole-document LaTeX article \"small\" (24 equations; not comparable to math-core)",
+      "inputBytes": 4483,
+      "equationsPerOp": 24,
+      "articleStats": {
+        "sections": 3,
+        "subsections": 0,
+        "paragraphs": 9,
+        "inline": 18,
+        "display": 6
+      },
+      "roundOrder": [
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood (FFI)",
+          "itersPerSample": 784,
+          "outputBytesPerOp": 19055,
+          "checksum": "cc15350532fc354d",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            40.33467857142857,
+            43.144269132653065,
+            38.54689030612245,
+            42.53862244897959,
+            38.6315012755102,
+            40.51606760204082,
+            39.08751530612245,
+            42.11523469387755,
+            40.184996173469386,
+            44.56313520408163,
+            47.28279846938776,
+            41.977372448979594,
+            38.65252295918368,
+            38.31563647959184,
+            38.36343112244898
+          ],
+          "stats": {
+            "n": 15,
+            "min": 38.31563647959184,
+            "max": 47.28279846938776,
+            "mean": 40.95031147959184,
+            "median": 40.33467857142857,
+            "stddev": 2.640222748118146,
+            "cv": 0.06447381357365103,
+            "mad": 1.7805561224489779,
+            "madPct": 0.044144547211298485,
+            "q1": 38.64201211734694,
+            "q3": 42.32692857142857,
+            "iqr": 3.6849164540816304,
+            "p95": 45.37903418367347,
+            "ciLo": 38.65252295918368,
+            "ciHi": 42.53862244897959
+          },
+          "opsPerSec": 24792.561523184148,
+          "equationsPerSec": 595021.4765564195,
+          "documentsPerSec": 24792.561523184148,
+          "inputMBPerSec": 111.14505330843453,
+          "outputMBPerSec": 472.42225982427397
+        }
+      },
+      "bloodSpeedupVs": {}
+    },
+    {
+      "id": "article/medium",
+      "group": "article",
+      "kind": "document",
+      "comparable": false,
+      "description": "Blood-only native whole-document LaTeX article \"medium\" (360 equations; not comparable to math-core)",
+      "inputBytes": 60750,
+      "equationsPerOp": 360,
+      "articleStats": {
+        "sections": 8,
+        "subsections": 16,
+        "paragraphs": 96,
+        "inline": 288,
+        "display": 72
+      },
+      "roundOrder": [
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood (FFI)",
+          "itersPerSample": 57,
+          "outputBytesPerOp": 231176,
+          "checksum": "4862fb8017918069",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            533.9390350877193,
+            578.643456140351,
+            537.5655263157895,
+            533.2262807017544,
+            582.8951578947368,
+            539.0087894736843,
+            538.9498947368421,
+            540.5974035087719,
+            565.4175964912281,
+            613.0245087719297,
+            546.1185263157895,
+            550.0962105263158,
+            533.3243684210527,
+            532.0131228070176,
+            590.201947368421
+          ],
+          "stats": {
+            "n": 15,
+            "min": 532.0131228070176,
+            "max": 613.0245087719297,
+            "mean": 554.3347883040935,
+            "median": 540.5974035087719,
+            "stddev": 25.479121686163314,
+            "cv": 0.045963418179315374,
+            "mad": 7.371122807017514,
+            "madPct": 0.013635142823799944,
+            "q1": 535.7522807017544,
+            "q3": 572.0305263157895,
+            "iqr": 36.278245614035086,
+            "p95": 597.0487157894736,
+            "ciLo": 533.9390350877193,
+            "ciHi": 578.643456140351
+          },
+          "opsPerSec": 1849.805406961733,
+          "equationsPerSec": 665929.9465062239,
+          "documentsPerSec": 1849.805406961733,
+          "inputMBPerSec": 112.37567847292529,
+          "outputMBPerSec": 427.6306147597856
+        }
+      },
+      "bloodSpeedupVs": {}
+    },
+    {
+      "id": "article/large",
+      "group": "article",
+      "kind": "document",
+      "comparable": false,
+      "description": "Blood-only native whole-document LaTeX article \"large\" (2304 equations; not comparable to math-core)",
+      "inputBytes": 384275,
+      "equationsPerOp": 2304,
+      "articleStats": {
+        "sections": 24,
+        "subsections": 72,
+        "paragraphs": 480,
+        "inline": 1920,
+        "display": 384
+      },
+      "roundOrder": [
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood (FFI)",
+          "itersPerSample": 9,
+          "outputBytesPerOp": 1494569,
+          "checksum": "b91665fccb8c38a1",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            3733.8656666666666,
+            3713.052,
+            3661.7963333333337,
+            3638.2162222222223,
+            3654.3933333333334,
+            3658.488888888889,
+            3649.193666666667,
+            3637.061777777778,
+            3661.6693333333333,
+            3699.5731111111113,
+            3645.496666666667,
+            3678.8641111111115,
+            3626.259222222222,
+            4065.6922222222224,
+            3728.0568888888893
+          ],
+          "stats": {
+            "n": 15,
+            "min": 3626.259222222222,
+            "max": 4065.6922222222224,
+            "mean": 3696.7786296296294,
+            "median": 3661.6693333333333,
+            "stddev": 107.44647598871951,
+            "cv": 0.0290648931822797,
+            "mad": 23.453111111110957,
+            "madPct": 0.006405032507334803,
+            "q1": 3647.345166666667,
+            "q3": 3706.3125555555557,
+            "iqr": 58.96738888888876,
+            "p95": 3833.413633333333,
+            "ciLo": 3645.496666666667,
+            "ciHi": 3713.052
+          },
+          "opsPerSec": 273.0994824946873,
+          "equationsPerSec": 629221.2076677596,
+          "documentsPerSec": 273.0994824946873,
+          "inputMBPerSec": 104.94530363564597,
+          "outputMBPerSec": 408.1660204526023
+        }
+      },
+      "bloodSpeedupVs": {}
+    },
+    {
+      "id": "article/equation-heavy",
+      "group": "article",
+      "kind": "document",
+      "comparable": false,
+      "description": "Blood-only native whole-document LaTeX article \"equation-heavy\" (280 equations; not comparable to math-core)",
+      "inputBytes": 27078,
+      "equationsPerOp": 280,
+      "articleStats": {
+        "sections": 10,
+        "subsections": 10,
+        "paragraphs": 40,
+        "inline": 40,
+        "display": 240
+      },
+      "roundOrder": [
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ],
+        [
+          "blood"
+        ]
+      ],
+      "engines": {
+        "blood": {
+          "label": "Blood (FFI)",
+          "itersPerSample": 70,
+          "outputBytesPerOp": 201922,
+          "checksum": "14fdb5d53a45465d",
+          "warnings": 0,
+          "samplesUsPerOp": [
+            476.08177142857147,
+            456.90457142857144,
+            445.8041857142857,
+            439.4965571428571,
+            442.47002857142854,
+            437.2903857142857,
+            431.20948571428573,
+            429.6056,
+            429.3116,
+            430.9736,
+            429.90401428571425,
+            429.5658142857143,
+            429.7856428571428,
+            429.8371714285714,
+            430.1195571428571
+          ],
+          "stats": {
+            "n": 15,
+            "min": 429.3116,
+            "max": 476.08177142857147,
+            "mean": 437.8906657142857,
+            "median": 430.9736,
+            "stddev": 13.270212200180072,
+            "cv": 0.03030485287585144,
+            "mad": 1.4077857142856942,
+            "madPct": 0.0032665242471596736,
+            "q1": 429.8114071428571,
+            "q3": 440.9832928571428,
+            "iqr": 11.171885714285736,
+            "p95": 462.6577314285714,
+            "ciLo": 429.7856428571428,
+            "ciHi": 439.4965571428571
+          },
+          "opsPerSec": 2320.327741652853,
+          "equationsPerSec": 649691.7676627989,
+          "documentsPerSec": 2320.327741652853,
+          "inputMBPerSec": 62.829834588475954,
+          "outputMBPerSec": 468.5252182500274
+        }
+      },
+      "bloodSpeedupVs": {}
+    }
+  ]
+}

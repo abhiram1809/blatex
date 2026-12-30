@@ -1,0 +1,146 @@
+namespace blatex
+
+priv fn table_fences(env: str, offset: u64) -> (str, str) fails { ParseError } {
+    match env {
+        "pmatrix" | "pmatrix*" => ("(", ")")
+        "bmatrix" | "bmatrix*" => ("[", "]")
+        "Bmatrix" | "Bmatrix*" => ("{", "}")
+        "vmatrix" | "vmatrix*" => ("|", "|")
+        "Vmatrix" | "Vmatrix*" => ("‖", "‖")
+        "cases" | "dcases" => ("{", "")
+        "rcases" | "drcases" => ("", "}")
+        "matrix" | "matrix*" | "smallmatrix" | "substack" | "array" | "darray"
+        | "align" | "align*" | "aligned" | "split" | "gather" | "gather*" | "gathered"
+        | "alignat" | "alignat*" | "alignedat" | "multline" | "multline*" => ("", "")
+        _ => fail ParseError { offset, message: "Unknown math environment" }
+    }
+}
+
+priv struct Column {
+    align: u8 = 'c'
+    left: bool = false
+    right: bool = false
+}
+
+priv fn column_spec(spec: str, offset: u64) -> Vec<Column> fails { ParseError } {
+    let columns: Vec<Column> = []
+    let left = false
+    for i in 0..spec.len() {
+        let c = spec.byte(i)
+        if c == '|' { left = true }
+        else if c == 'l' || c == 'c' || c == 'r' {
+            columns.push(Column { align: c, left })
+            left = false
+        } else if !std.text.is_ascii_space(c) {
+            fail ParseError { offset: offset + i, message: "Invalid array column specification" }
+        }
+    }
+    let count = columns.len()
+    if count == 0 || count > 256 { fail ParseError { offset, message: "Expected 1 to 256 columns" } }
+    if left { columns[count - 1].right = true }
+    move columns
+}
+
+priv fn cell_open(col: Column, align: bool, line: bool, gap: str, mut out: std.bytes.Bytes) {
+    if col.align == 'c' && !line && !col.left && !col.right && gap.len() == 0 {
+        out.push_str("<mtd>")
+        return
+    }
+    out.push_str(match col.align {
+        'l' => "<mtd columnalign=\"left\" style=\"text-align:left;"
+        'r' => "<mtd columnalign=\"right\" style=\"text-align:right;"
+        _ => "<mtd style=\""
+    })
+    if align { out.push_str(if col.align == 'r' { "padding-right:0;" } else { "padding-left:0;" }) }
+    if col.left { out.push_str("border-left:0.06em solid;") }
+    if col.right { out.push_str("border-right:0.06em solid;") }
+    if line { out.push_str("border-top:0.06em solid;") }
+    if gap.len() > 0 { out.push_str("padding-top:"); out.push_str(gap); out.push_byte(';') }
+    out.push_str("\">")
+}
+
+priv fn table(env: str, s: str, mut p: Math, mut out: std.bytes.Bytes) fails { ParseError } {
+    let (left, right) = table_fences(env, p.base + p.pos)?
+    let sub = env == "substack"
+    let tiny = sub || env == "smallmatrix"
+    let cases = env.ends_with("cases")
+    let align = env.starts_with("align") || env == "split"
+    let single = sub || env.starts_with("gather") || env.starts_with("multline")
+    let array = env == "array" || env == "darray"
+    let matrix_star = env.ends_with("matrix*")
+    let display = p.display
+    p.display = align || env.starts_with("gather") || env.starts_with("multline") || env == "dcases" || env == "drcases" || env == "darray"
+    trivia(s, mut p.pos)
+    let columns: Vec<Column> = []
+    let max_cols: u64 = if single { 1 } else if cases { 2 } else { 256 }
+    let uniform: u8 = 'c'
+    if array {
+        let spec = read_group(s, mut p.pos, p.base, '{')?
+        columns = column_spec(spec, p.base + p.pos - spec.len() - 1)?
+        max_cols = columns.len()
+    } else if env == "alignedat" || env == "alignat" || env == "alignat*" {
+        let count = read_group(s, mut p.pos, p.base, '{')?
+        let pairs = std.num.parse_u64(count) ?? 0
+        if pairs == 0 || pairs > 128 { fail ParseError { offset: p.base + p.pos, message: "Invalid alignat column count" } }
+        max_cols = pairs * 2
+    } else if matrix_star && at(s, p.pos) == '[' {
+        let value = read_group(s, mut p.pos, p.base, '[')?
+        if value != "l" && value != "r" && value != "c" {
+            fail ParseError { offset: p.base + p.pos, message: "Invalid matrix alignment" }
+        }
+        uniform = value.byte(0)
+    }
+    out.push_str("<mrow>")
+    fence(left, "", mut out)
+    if tiny { out.push_str(r#"<mstyle scriptlevel="1">"#) }
+    out.push_str(if p.display { r#"<mtable displaystyle="true">"# } else { "<mtable>" })
+    let col: u64 = 0
+    let count_cells: u64 = 0
+    let gap: str = ""
+    let line = false
+    while true {
+        trivia(s, mut p.pos)
+        if col == 0 {
+            if array && is_command(s, p.pos, "\\hline") {
+                p.pos += 6
+                line = true
+                trivia(s, mut p.pos)
+            }
+            if !sub && is_command(s, p.pos, "\\end") { p.pos += 4; break }
+            if sub && at(s, p.pos) == '}' { p.pos += 1; break }
+            out.push_str("<mtr>")
+        }
+        if col >= max_cols || count_cells >= 4096 {
+            fail ParseError { offset: p.base + p.pos, message: "Too many columns or cells in a table" }
+        }
+        let spec = if array { columns[col] }
+            else if cases { Column { align: 'l' } }
+            else if align { Column { align: if col % 2 == 0 { 'r' } else { 'l' } } }
+            else { Column { align: uniform } }
+        cell_open(spec, align, line, gap, mut out)
+        let stop = row(s, mut p, mut out, if sub { .Substack } else { .Cell })?
+        out.push_str("</mtd>")
+        count_cells += 1
+        col += 1
+        if stop == .Column { continue }
+        out.push_str("</mtr>")
+        if stop == .Brace || stop == .EndTable { break }
+        col = 0
+        line = false
+        gap = ""
+        trivia(s, mut p.pos)
+        if at(s, p.pos) == '[' {
+            let raw = read_group(s, mut p.pos, p.base, '[')?
+            gap = dimension(raw, p.base + p.pos - raw.len() - 1)?
+        }
+    }
+    if !sub {
+        let close = read_group(s, mut p.pos, p.base, '{')?
+        if close != env { fail ParseError { offset: p.base + p.pos - close.len() - 1, message: "Mismatched math environment" } }
+    }
+    out.push_str("</mtable>")
+    if tiny { out.push_str("</mstyle>") }
+    fence(right, "", mut out)
+    out.push_str("</mrow>")
+    p.display = display
+}

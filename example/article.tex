@@ -1,0 +1,101 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\title{The Gaussian Integral and Fourier Duality}
+\author{blatex Typesetting Notes}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We evaluate the Gaussian integral via rotational symmetry in $\mathbb{R}^2$, normalize the normal density and its central moments, prove the Fourier self-duality of $e^{-\pi x^2}$, and contrast analytic Gaussian decay with compactly supported smooth bump functions.
+\end{abstract}
+
+\section{The Gaussian Integral}\label{sec:gaussian}
+
+The Gaussian kernel $f(x) = e^{-x^2}$ is smooth, strictly positive on $\mathbb{R}$, and decays faster than $|x|^{-m}$ for every $m \geq 0$. Its integral over $\mathbb{R}$ is
+
+\begin{equation}\label{eq:gaussian}
+  I = \int_{-\infty}^{\infty} e^{-x^2}\,\mathrm{d}x = \sqrt{\pi}.
+\end{equation}
+
+Squaring $I$ yields a planar integral of $e^{-(x^2 + y^2)}$, invariant under every rotation $R(\theta) \in \mathrm{SO}(2)$:
+
+\[
+  R(\theta) = \begin{pmatrix}
+    \cos\theta & -\sin\theta \\
+    \sin\theta & \cos\theta
+  \end{pmatrix},
+  \qquad
+  \mathbf{v} = \begin{bmatrix} x \\ y \end{bmatrix},
+  \qquad
+  \|R(\theta)\mathbf{v}\|_2 = \|\mathbf{v}\|_2,
+\]
+
+with $\det R(\theta) = \cos^2\theta + \sin^2\theta = 1$. In polar coordinates $(r, \theta)$ with area element $r\,\mathrm{d}r\,\mathrm{d}\theta$, the radial symmetry separates the integral:
+
+\begin{align*}
+  I^2 &= \left(\int_{-\infty}^{\infty} e^{-x^2}\,\mathrm{d}x\right)
+         \left(\int_{-\infty}^{\infty} e^{-y^2}\,\mathrm{d}y\right) \\
+      &= \int_{0}^{2\pi} \int_{0}^{\infty} e^{-r^2}\,r\,\mathrm{d}r\,\mathrm{d}\theta
+       = 2\pi \left[-\frac{1}{2} e^{-r^2}\right]_{0}^{\infty} = \pi.
+\end{align*}
+
+Since $f > 0$, taking the positive square root confirms \eqref{eq:gaussian}, equivalently $\Gamma(1/2) = \sqrt{\pi}$. For any $\alpha > 0$, substituting $u = \sqrt{\alpha}\,x$ gives
+
+\begin{equation}\label{eq:rescaled}
+  \int_{-\infty}^{\infty} e^{-\alpha x^2}\,\mathrm{d}x = \sqrt{\frac{\pi}{\alpha}}.
+\end{equation}
+
+\section{Normal Distribution and Moments}\label{sec:normal}
+
+For mean $\mu \in \mathbb{R}$ and standard deviation $\sigma > 0$, setting $\alpha = 1/(2\sigma^2)$ in \eqref{eq:rescaled} normalizes the normal probability density:
+
+\begin{equation}\label{eq:normal}
+  p(x) = \frac{1}{\sigma \sqrt{2\pi}} \exp\left(-\frac{(x - \mu)^2}{2\sigma^2}\right).
+\end{equation}
+
+By parity around $\mu$, all odd central moments vanish: $\mathbb{E}[(X - \mu)^{2k+1}] = 0$ for $k \geq 0$. Differentiating \eqref{eq:rescaled} $k$ times in $\alpha$ at $\alpha = 1/(2\sigma^2)$ yields $\mathbb{E}[(X - \mu)^{2k}] = (2k - 1)!!\,\sigma^{2k}$, so $\mathrm{Var}(X) = \sigma^2$.
+
+\section{Fourier Transform and Self-Duality}\label{sec:fourier}
+
+For $f \in L^1(\mathbb{R})$, define its Fourier transform under the unitary frequency convention:
+
+\begin{equation}\label{eq:fourier}
+  \mathcal{F}\{f\}(\xi) = \int_{-\infty}^{\infty} f(x)\,e^{-2\pi i x \xi}\,\mathrm{d}x.
+\end{equation}
+
+For $g(x) = e^{-\pi x^2}$, completing the square writes $-\pi x^2 - 2\pi i x \xi = -\pi(x + i\xi)^2 - \pi \xi^2$. Because $e^{-\pi z^2}$ is entire and decays uniformly as $|\mathrm{Re}\,z| \to \infty$ on horizontal strips, Cauchy's theorem shifts the contour from $\mathbb{R}$ to $\mathbb{R} + i\xi$:
+
+\begin{align}\label{eq:self-dual}
+  \mathcal{F}\{e^{-\pi x^2}\}(\xi)
+    &= \int_{-\infty}^{\infty} e^{-\pi x^2} e^{-2\pi i x \xi}\,\mathrm{d}x
+     = e^{-\pi \xi^2} \int_{-\infty}^{\infty} e^{-\pi(x + i\xi)^2}\,\mathrm{d}x \\
+    &= e^{-\pi \xi^2} \int_{-\infty}^{\infty} e^{-\pi u^2}\,\mathrm{d}u = e^{-\pi \xi^2},
+\end{align}
+
+where the final integral equals $1$ by \eqref{eq:rescaled} at $\alpha = \pi$. Thus $e^{-\pi x^2}$ is a \emph{self-dual} eigenfunction of \eqref{eq:fourier} with eigenvalue $1$, and rescaling gives $\mathcal{F}\{e^{-x^2}\}(\xi) = \sqrt{\pi}\,e^{-\pi^2 \xi^2}$.
+
+\section{Gaussian Decay and Smooth Bump Functions}\label{sec:bump}
+
+Although $e^{-x^2}$ decays rapidly, it is real-analytic and strictly positive everywhere on $\mathbb{R}$, never vanishing on any open interval. To obtain a smooth function vanishing outside a bounded set, start from the one-sided transition function
+
+\begin{equation}\label{eq:cutoff}
+  \varphi(x) = \begin{cases}
+    e^{-1/x^2} & \text{if } x > 0, \\
+    0 & \text{if } x \leq 0.
+  \end{cases}
+\end{equation}
+
+Every derivative $\varphi^{(k)}(x)$ vanishes as $x \to 0^{+}$, so $\varphi \in C^{\infty}(\mathbb{R})$. Crucially, $\varphi$ alone is supported on $[0, \infty)$ and is therefore \emph{not} compactly supported. Multiplying $\varphi(x)$ by $\varphi(1 - x)$ confines the support to $[0, 1]$ and yields a smooth bump function:
+
+\begin{equation}\label{eq:bump}
+  \psi(x) = \varphi(x)\,\varphi(1 - x) = \begin{cases}
+    \exp\left(-\dfrac{1}{x^2} - \dfrac{1}{(1 - x)^2}\right) & \text{if } 0 < x < 1, \\
+    0 & \text{otherwise.}
+  \end{cases}
+\end{equation}
+
+Comparing \eqref{eq:self-dual} and \eqref{eq:bump} highlights a dichotomy in harmonic analysis: $e^{-\pi x^2}$ is analytic and self-dual (Section~\ref{sec:fourier}), whereas $\psi(x) = \varphi(x)\,\varphi(1 - x)$ is compactly supported on $[0, 1]$ in $C^{\infty}(\mathbb{R})$ but non-analytic at $0$ and $1$.
+
+\end{document}

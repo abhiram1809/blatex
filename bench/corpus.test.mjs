@@ -1,0 +1,87 @@
+// Sanity tests for the benchmark corpus (no Blood or KaTeX needed).
+//   node --test bench/
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  FORMULAS, CATEGORIES, generateVariableFormulas, generateArticle, articleToLatex,
+  articleToHtml, articleStats, articleExpectations, ARTICLE_PRESETS, buildWorkloads,
+} from './corpus.mjs';
+
+test('formulas are unique and categorised', () => {
+  assert.equal(new Set(FORMULAS.map((f) => f.id)).size, FORMULAS.length);
+  assert.equal(new Set(FORMULAS.map((f) => f.tex)).size, FORMULAS.length);
+  for (const c of CATEGORIES) assert.ok(FORMULAS.some((f) => f.category === c), c);
+});
+
+test('variable formulas are deterministic and distinct', () => {
+  const a = generateVariableFormulas(300, 7);
+  const b = generateVariableFormulas(300, 7);
+  assert.deepEqual(a, b);
+  assert.equal(new Set(a.map((f) => f.tex)).size, 300);
+  assert.notDeepEqual(a, generateVariableFormulas(300, 8));
+});
+
+test('articles: deterministic, stats match LaTeX source', () => {
+  for (const [name, spec] of Object.entries(ARTICLE_PRESETS)) {
+    const art = generateArticle(spec);
+    assert.deepEqual(art, generateArticle(spec), name);
+    const src = articleToLatex(art);
+    const st = articleStats(art);
+    const inline = (src.match(/\$[^$]+\$/g) || []).length;
+    const display = (src.match(/\\\[/g) || []).length;
+    assert.equal(inline, st.inline, name);
+    assert.equal(display, st.display, name);
+    assert.equal((src.match(/\\section\{/g) || []).length, st.sections, name);
+    assert.equal((src.match(/\\subsection\{/g) || []).length, st.subsections, name);
+    // Prose contains no TeX specials besides the intended markup.
+    for (const seg of art.sections.flatMap((s) => s.blocks).filter((b) => b.type === 'p').flatMap((b) => b.segments)) {
+      if (seg.t === 'text') assert.ok(!/[\\{}$%&#_^~]/.test(seg.v), seg.v);
+    }
+  }
+});
+
+test('HTML assembly renders every equation exactly once, in order', () => {
+  const art = generateArticle(ARTICLE_PRESETS.small);
+  const seen = [];
+  const html = articleToHtml(art, (tex, d) => { seen.push([tex, d]); return `<math>${d}</math>`; });
+  const st = articleStats(art);
+  assert.equal(seen.length, st.equations);
+  assert.equal(seen.filter(([, d]) => d).length, st.display);
+  assert.equal((html.match(/<math>/g) || []).length, st.equations);
+  const exp = articleExpectations(art);
+  for (const t of exp.titles) assert.ok(html.includes(t));
+});
+
+test('buildWorkloads quick vs full', () => {
+  const q = buildWorkloads({ quick: true });
+  const f = buildWorkloads({});
+  assert.ok(q.length < f.length);
+  assert.ok(f.some((w) => w.id === 'article/large'));
+  assert.equal(new Set(f.map((w) => w.id)).size, f.length);
+});
+
+test('includeTitle: false genuinely removes title/author/maketitle macros and body elements', () => {
+  const art = generateArticle(ARTICLE_PRESETS.small);
+  const srcWith = articleToLatex(art, { includeTitle: true });
+  const srcWithout = articleToLatex(art, { includeTitle: false });
+  assert.ok(srcWith.includes('\\title{'));
+  assert.ok(srcWith.includes('\\author{'));
+  assert.ok(srcWith.includes('\\maketitle'));
+  assert.ok(!srcWithout.includes('\\title'));
+  assert.ok(!srcWithout.includes('\\author'));
+  assert.ok(!srcWithout.includes('\\maketitle'));
+
+  const ws = buildWorkloads({ articles: ['small'], includeTitle: false });
+  const small = ws.find((w) => w.id === 'article/small');
+  assert.equal(small.includeTitle, false);
+  assert.ok(!small.source.includes('\\title'));
+  assert.ok(!small.source.includes('\\author'));
+  assert.ok(!small.source.includes('\\maketitle'));
+
+  const html = articleToHtml(art, () => '<math></math>', { includeTitle: false });
+  const body = html.slice(html.indexOf('<body'));
+  assert.ok(!body.includes('<h1>'));
+  assert.ok(!body.includes('class="author"'));
+  assert.ok(!body.includes(art.author));
+  assert.ok(!body.includes(art.title));
+});

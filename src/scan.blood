@@ -1,0 +1,119 @@
+namespace blatex
+
+/// Every source position crossing the ABI is a UTF-8 byte offset.
+pub struct ParseError { offset: u64, message: str }
+
+priv const MAX_DEPTH: u64 = 64
+priv const MAX_SOURCE: u64 = 4_194_304
+priv const MAX_OUTPUT: u64 = 33_554_432
+priv const MAX_FORMULA: u64 = 65_536
+
+@inline
+priv fn at(s: str, pos: u64) -> u8 {
+    if pos < s.len() { s.byte(pos) } else { 0 }
+}
+
+@inline
+priv fn has(s: str, pos: u64, token: str) -> bool {
+    if pos + token.len() > s.len() { return false }
+    for i in 0..token.len() {
+        if s.byte(pos + i) != token.byte(i) { return false }
+    }
+    true
+}
+
+@inline
+priv fn is_command(s: str, pos: u64, command: str) -> bool {
+    has(s, pos, command) && !std.text.is_ascii_alpha(at(s, pos + command.len()))
+}
+
+priv fn skip_comment(s: str, mut pos: u64) {
+    while pos < s.len() && s.byte(pos) != '\n' && s.byte(pos) != '\r' { pos += 1 }
+    if at(s, pos) == '\r' { pos += 1 }
+    if at(s, pos) == '\n' { pos += 1 }
+}
+
+@inline
+priv fn trivia(s: str, mut pos: u64) {
+    while pos < s.len() {
+        let c = s.byte(pos)
+        if std.text.is_ascii_space(c) { pos += 1 }
+        else if c == '%' { skip_comment(s, mut pos) }
+        else { break }
+    }
+}
+
+/// Read a control word or one escaped Unicode scalar, including at EOF.
+priv fn control(s: str, mut pos: u64) -> view str {
+    pos += 1
+    let start = pos
+    if std.text.is_ascii_alpha(at(s, pos)) {
+        while pos < s.len() && std.text.is_ascii_alpha(s.byte(pos)) { pos += 1 }
+    } else if pos < s.len() {
+        pos += std.text.decode_char(s, pos).len
+    }
+    s[start..pos]
+}
+
+/// Verbatim group contents, preserving nested groups and escaped delimiters.
+/// Callers decide whether to interpret the contents as text, math or metadata.
+priv fn read_group(s: str, mut pos: u64, base: u64, open: u8) -> view str fails { ParseError } {
+    trivia(s, mut pos)
+    if at(s, pos) != open { fail ParseError { offset: base + pos, message: "Expected a group" } }
+    let close: u8 = if open == '{' { '}' } else { ']' }
+    pos += 1
+    let start = pos
+    let nested: u64 = 0
+    while pos < s.len() {
+        let c = s.byte(pos)
+        if c == '\\' { let _ = control(s, mut pos); continue }
+        if c == '%' { skip_comment(s, mut pos); continue }
+        if c == close && nested == 0 {
+            let end = pos
+            pos += 1
+            return s[start..end]
+        }
+        if c == '{' {
+            nested += 1
+            if nested >= MAX_DEPTH { fail ParseError { offset: base + pos, message: "Group nesting limit exceeded" } }
+        } else if c == '}' {
+            if nested == 0 { fail ParseError { offset: base + pos, message: "Unexpected closing brace" } }
+            nested -= 1
+        }
+        pos += 1
+    }
+    fail ParseError { offset: base + start - 1, message: "Unclosed group" }
+}
+
+/// Insert the opener after discovering a postfix script. Only the last atom
+/// moves. Earlier document bytes and complete preceding atoms stay in place.
+priv fn insert_tag(mut out: std.bytes.Bytes, start: u64, tag: str) {
+    let old = out.len()
+    out.resize(old + tag.len(), 0)
+    out.copy_within(start + tag.len(), start, old - start)
+    out.copy_from_str(start, tag, 0, tag.len())
+}
+
+/// TeX lets ^ precede _, and puts the index before a radical. MathML fixes
+/// child order. Use the end of the same buffer as temporary storage.
+priv fn reverse_children(mut out: std.bytes.Bytes, start: u64, mid: u64) {
+    let end = out.len()
+    let n = mid - start
+    out.resize(end + n, 0)
+    out.copy_within(end, start, n)
+    out.copy_within(start, mid, end - start)
+    out.truncate(end)
+}
+
+priv fn safe_source(s: str) fails { ParseError } {
+    let bytes: [u8] = s
+    for i in 0..bytes.len() {
+        let c = bytes[i]
+        if c < 32 && c != '\n' && c != '\t' && c != '\r' {
+            fail ParseError { offset: i, message: "Invalid control character" }
+        }
+        if c == 0xef && at(s, i + 1) == 0xbf && at(s, i + 2) >= 0xbe {
+            fail ParseError { offset: i, message: "Invalid XML character" }
+        }
+    }
+}

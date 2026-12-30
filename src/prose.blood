@@ -1,0 +1,180 @@
+namespace blatex
+
+/// Skip comments and whole control sequences, so \$ and \\] cannot close
+/// a formula. All call sites pass a non-empty ASCII terminator.
+priv fn math_end(s: str, start: u64, close: str) -> u64 fails { ParseError } {
+    let i = start
+    while i < s.len() {
+        let c = s.byte(i)
+        if c == close.byte(0) && has(s, i, close) { return i }
+        if c == '%' { skip_comment(s, mut i) }
+        else if c == '\\' { let _ = control(s, mut i) }
+        else { i += 1 }
+    }
+    fail ParseError { offset: start, message: "Unclosed math delimiter or equation" }
+}
+
+priv fn equation(s: str, mut d: Document, mut out: std.bytes.Bytes, close: str, display: bool, numbered: bool, include_env: u64) fails { ParseError } {
+    let start = d.pos
+    let end = math_end(s, start, close)?
+    d.pos = end + close.len()
+    d.formulas += 1
+    if d.formulas > 65_536 { fail ParseError { offset: start, message: "Too many equations" } }
+    if end - start > MAX_FORMULA { fail ParseError { offset: start, message: "Equation exceeds 64 KiB" } }
+    let first = if include_env > 0 { include_env - 1 } else { start }
+    let last = if include_env > 0 { d.pos } else { end }
+    let raw: view str = s[first..last]
+    let automatic = numbered && !raw.contains("\\tag")
+    if automatic {
+        d.equation += 1
+        let n = d.equation
+        d.target = Target { id: "eq-$n", number: "$n" }
+        out.push_str("<div class=\"display numbered\" id=\"eq-$n\">")
+    } else if display { out.push_str(r#"<div class="display">"#) }
+    if numbered && raw.contains("\\label") {
+        if !automatic { fail ParseError { offset: start, message: "Labels on custom tags are unsupported" } }
+        let body = std.text.with_capacity(raw.len())
+        let i = first
+        let prev = first
+        while i < last {
+            if s.byte(i) == '%' { skip_comment(s, mut i); continue }
+            if s.byte(i) != '\\' { i += 1; continue }
+            let mark = i
+            let word = control(s, mut i)
+            if word == "label" {
+                let key = read_group(s, mut i, 0, '{')?
+                if i > last { fail ParseError { offset: mark, message: "Unclosed label" } }
+                label(key.to_owned(), mark, mut d)?
+                body.push(s[prev..mark])
+                prev = i
+            }
+        }
+        body.push(s[prev..last])
+        formula(body, display, first, d.defs, mut out)?
+    } else { formula(raw.to_owned(), display, first, d.defs, mut out)? }
+    if automatic {
+        out.push_str(r#"<span class="eqnum">("#)
+        out.push_u64(d.equation)
+        out.push_str(")</span>")
+    }
+    if display { out.push_str("</div>") }
+}
+
+priv fn inline_group(s: str, mut d: Document, mut out: std.bytes.Bytes, depth: u64) fails { ParseError } {
+    if depth >= MAX_DEPTH { fail ParseError { offset: d.pos, message: "Text nesting limit exceeded" } }
+    trivia(s, mut d.pos)
+    if at(s, d.pos) != '{' { fail ParseError { offset: d.pos, message: "Expected a text group" } }
+    d.pos += 1
+    while d.pos < s.len() {
+        if at(s, d.pos) == '}' { d.pos += 1; return }
+        inline_text(s, mut d, mut out, depth + 1)?
+    }
+    fail ParseError { offset: d.pos, message: "Unclosed text group" }
+}
+
+priv fn inline_text(s: str, mut d: Document, mut out: std.bytes.Bytes, depth: u64) fails { ParseError } {
+    let start = d.pos
+    let c = s.byte(start)
+    if c == '\\' {
+        let word = control(s, mut d.pos)
+        match word {
+            "(" => equation(s, mut d, mut out, "\\)", false, false, 0)?
+            "emph" | "textit" | "textbf" | "texttt" | "underline" | "textsc" | "textrm" | "textsf" | "mbox" | "textnormal" => {
+                let (open, close) = match word {
+                    "textbf" => ("<strong>", "</strong>")
+                    "emph" | "textit" => ("<em>", "</em>")
+                    "texttt" => ("<code>", "</code>")
+                    "underline" => ("<u>", "</u>")
+                    "textsc" => (r#"<span style="font-variant:small-caps">"#, "</span>")
+                    "textsf" => (r#"<span style="font-family:sans-serif">"#, "</span>")
+                    _ => ("<span>", "</span>")
+                }
+                out.push_str(open)
+                inline_group(s, mut d, mut out, depth)?
+                out.push_str(close)
+            }
+            "ref" | "eqref" => {
+                let key = read_group(s, mut d.pos, 0, '{')?
+                if key.len() > 256 || d.refs.len() >= 65536 { fail ParseError { offset: start, message: "Reference limit exceeded" } }
+                d.refs.push(Reference { at: out.len(), offset: start, key: key.to_owned(), parens: word == "eqref" })
+            }
+            "label" => {
+                let key = read_group(s, mut d.pos, 0, '{')?
+                label(key.to_owned(), start, mut d)?
+            }
+            "\\" | "newline" | "linebreak" => out.push_str("<br>")
+            "and" => out.push_str(" · ")
+            "{" | "}" | "&" | "%" | "#" | "_" | "$$" | " " => html.escape_text_into(word, mut out)
+            "textbackslash" => out.push_str("\\")
+            "textasciitilde" => out.push_byte('~')
+            "textasciicircum" => out.push_byte('^')
+            "ldots" | "dots" => out.push_str("…")
+            "LaTeX" | "TeX" => out.push_str(word)
+            "copyright" => out.push_str("©")
+            "quad" => out.push_str(" ")
+            "qquad" => out.push_str("  ")
+            "," => out.push_str(" ")
+            "!" => {}
+            "verb" => {
+                let delim = at(s, d.pos)
+                if delim < 33 || delim > 126 { fail ParseError { offset: start, message: "Expected a verb delimiter" } }
+                d.pos += 1
+                let end = std.text.find_byte_in(s, d.pos, s.len(), delim)
+                if end == s.len() { fail ParseError { offset: start, message: "Unclosed verbatim text" } }
+                out.push_str("<code>")
+                html.escape_text_into(s[d.pos..end], mut out)
+                out.push_str("</code>")
+                d.pos = end + 1
+            }
+            _ => {
+                if word.len() > 60 { fail ParseError { offset: start, message: "Unknown text command" } }
+                fail ParseError { offset: start, message: "Unknown text command \\$word" }
+            }
+        }
+    } else if c == '$' {
+        if at(s, start + 1) == '$' {
+            fail ParseError { offset: start, message: "Display math is not allowed inside inline text" }
+        }
+        d.pos += 1
+        equation(s, mut d, mut out, "$$", false, false, 0)?
+    } else if c == '%' { skip_comment(s, mut d.pos) }
+    else if c == '~' { out.push_str(" "); d.pos += 1 }
+    else if c == '{' { inline_group(s, mut d, mut out, depth)? }
+    else if c == '}' { fail ParseError { offset: start, message: "Unexpected closing brace" } }
+    else if c == '\r' || c == '\n' {
+        if c == '\r' && at(s, start + 1) == '\n' { d.pos += 2 } else { d.pos += 1 }
+        out.push_byte(' ')
+    }
+    else {
+        while d.pos < s.len() {
+            let ch = s.byte(d.pos)
+            if ch == '\\' || ch == '$' || ch == '%' || ch == '~' || ch == '{' || ch == '}' || ch == '\n' || ch == '\r' { break }
+            d.pos += 1
+        }
+        html.escape_text_into(s[start..d.pos], mut out)
+    }
+    if out.len() > MAX_OUTPUT { fail ParseError { offset: start, message: "Output exceeds 32 MiB" } }
+}
+
+priv fn title_field(s: str, span: Span, mut d: Document, mut out: std.bytes.Bytes, open: str, close: str) fails { ParseError } {
+    if span.end <= span.start { return }
+    let resume = d.pos
+    d.pos = span.start - 1
+    out.push_str(open)
+    inline_group(s, mut d, mut out, 0)?
+    out.push_str(close)
+    d.pos = resume
+}
+
+priv fn make_title(s: str, mut d: Document, mut out: std.bytes.Bytes) fails { ParseError } {
+    if d.titled { fail ParseError { offset: d.pos, message: "Repeated \\maketitle" } }
+    d.titled = true
+    let title = d.title
+    let author = d.author
+    let date = d.date
+    out.push_str("<header>")
+    title_field(s, title, mut d, mut out, "<h1>", "</h1>")?
+    title_field(s, author, mut d, mut out, r#"<p class="author">"#, "</p>")?
+    title_field(s, date, mut d, mut out, r#"<p class="date">"#, "</p>")?
+    out.push_str("</header>")
+}

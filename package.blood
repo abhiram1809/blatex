@@ -1,0 +1,10 @@
+Package {
+    name: "blatex"
+    version: "0.1.0"
+    toolchain: "0.0.28"
+    src: "src"
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["blatex_*"] }
+    deps: [Dep { name: "math.tex", source: .Blood }, Dep { name: "html", source: .Blood }, Dep { name: "color", source: .Blood }]
+}

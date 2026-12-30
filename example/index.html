@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>blatex — Local LaTeX &amp; MathML Playground</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-mark" src="/favicon.svg" alt="" width="28" height="28">
+        <div class="brand-text">
+          <span class="brand-name">blatex</span>
+          <span class="brand-sub">Wasm LaTeX</span>
+        </div>
+      </div>
+
+      <nav class="mode-switch" role="tablist" aria-label="Render mode">
+        <button id="mode-inline" class="mode-tab" type="button" role="tab" aria-selected="false" data-mode="inline" tabindex="-1">Inline</button>
+        <button id="mode-display" class="mode-tab is-active" type="button" role="tab" aria-selected="true" data-mode="display" tabindex="0">Display</button>
+        <button id="mode-article" class="mode-tab" type="button" role="tab" aria-selected="false" data-mode="article" tabindex="-1">Article</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <label class="sr-only" for="example-select">Load example</label>
+        <select id="example-select" class="example-select" aria-label="Load example">
+          <option value="">Examples…</option>
+        </select>
+
+        <button id="theme-toggle" class="icon-btn theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme" aria-pressed="false">
+          <svg class="icon-svg icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
+          </svg>
+          <svg class="icon-svg icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+        </button>
+
+        <button id="shortcuts-btn" class="icon-btn" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+          <span aria-hidden="true">?</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="mobile-view-switch" role="tablist" aria-label="Active pane">
+      <button id="mobile-tab-source" class="mobile-tab is-active" type="button" role="tab" aria-selected="true" data-pane="source">Source</button>
+      <button id="mobile-tab-preview" class="mobile-tab" type="button" role="tab" aria-selected="false" data-pane="preview">Preview</button>
+    </div>
+
+    <main id="workspace" class="workspace" data-active-pane="source">
+      <section class="pane pane-source" aria-label="LaTeX source editor">
+        <div class="pane-header">
+          <div class="pane-header-left">
+            <span class="pane-label">Source</span>
+            <span id="active-example-badge" class="example-badge">Gaussian Derivation</span>
+          </div>
+          <div class="pane-header-right">
+            <button id="wrap-toggle" class="tool-btn" type="button" aria-pressed="false" title="Toggle line wrapping">Wrap</button>
+            <button id="clear-btn" class="tool-btn" type="button" title="Clear editor">Clear</button>
+          </div>
+        </div>
+
+        <div class="editor-frame">
+          <div id="line-gutter" class="line-gutter" aria-hidden="true"></div>
+          <textarea
+            id="tex-input"
+            class="tex-input"
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            autocorrect="off"
+            wrap="off"
+            aria-label="LaTeX input"
+            placeholder="Type LaTeX here…"
+          ></textarea>
+        </div>
+
+        <div class="editor-hint">
+          <span id="tab-mode-hint" class="tab-mode-hint">Tab indents · Esc releases focus</span>
+          <span id="cursor-pos">Ln 1, Col 1</span>
+        </div>
+      </section>
+
+      <div
+        id="splitter"
+        class="splitter"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize source and preview panes"
+        aria-valuemin="25"
+        aria-valuemax="75"
+        aria-valuenow="50"
+        tabindex="0"
+      >
+        <span class="splitter-grip" aria-hidden="true"></span>
+      </div>
+
+      <section class="pane pane-preview" aria-label="Rendered output">
+        <div class="pane-header">
+          <div class="pane-header-left">
+            <div class="subtab-group" role="tablist" aria-label="Output view">
+              <button id="view-rendered" class="subtab is-active" type="button" role="tab" aria-selected="true" data-view="rendered" tabindex="0">Rendered</button>
+              <button id="view-code" class="subtab" type="button" role="tab" aria-selected="false" data-view="code" tabindex="-1">Output</button>
+              <button id="view-benchmark" class="subtab" type="button" role="tab" aria-selected="false" data-view="benchmark" tabindex="-1">Benchmark</button>
+            </div>
+            <span id="stale-badge" class="stale-badge" hidden>Stale</span>
+          </div>
+
+          <div id="preview-actions" class="pane-header-right">
+            <div id="zoom-controls" class="zoom-controls" aria-label="Math scale">
+              <button id="zoom-out" class="tool-btn tool-btn-compact" type="button" aria-label="Decrease math size" title="Smaller">−</button>
+              <span id="zoom-label" class="zoom-label">115%</span>
+              <button id="zoom-in" class="tool-btn tool-btn-compact" type="button" aria-label="Increase math size" title="Larger">+</button>
+            </div>
+            <button id="copy-btn" class="tool-btn" type="button" title="Copy rendered output">Copy</button>
+            <button id="download-btn" class="tool-btn tool-btn-accent" type="button" title="Download rendered output (Ctrl/Cmd+S)">Download</button>
+          </div>
+        </div>
+
+        <div id="error-banner" class="error-banner" role="alert" hidden>
+          <div class="error-banner-top">
+            <strong id="error-title" class="error-title">Parse error</strong>
+            <span id="error-meta" class="error-meta"></span>
+            <button id="jump-error-btn" class="jump-error-btn" type="button" hidden>Jump to error</button>
+          </div>
+          <p id="error-message" class="error-message"></p>
+          <pre id="error-snippet" class="error-snippet" hidden></pre>
+        </div>
+
+        <div class="preview-body">
+          <div id="rendered-panel" class="rendered-panel" role="tabpanel" aria-labelledby="view-rendered">
+            <div id="empty-state" class="empty-state" hidden>
+              <p class="empty-title">Ready to typeset</p>
+              <p class="empty-desc">Write LaTeX in the source pane or choose an example.</p>
+            </div>
+
+            <div id="math-stage" class="math-stage is-display">
+              <div id="inline-prose" class="inline-prose" hidden>
+                <span class="prose-lead">In local coordinates, the identity</span>
+                <span id="inline-math-slot" class="inline-math-slot"></span>
+                <span class="prose-trail">holds for every admissible value in the domain.</span>
+              </div>
+              <div id="display-math-slot" class="display-math-slot"></div>
+            </div>
+
+            <iframe
+              id="article-frame"
+              class="article-frame"
+              title="Sandboxed article preview"
+              sandbox=""
+              referrerpolicy="no-referrer"
+              hidden
+            ></iframe>
+          </div>
+
+          <div id="code-panel" class="code-panel" role="tabpanel" aria-labelledby="view-code" hidden>
+            <pre id="output-code" class="output-code"></pre>
+          </div>
+
+          <div id="bench-panel" class="bench-panel" role="tabpanel" aria-labelledby="view-benchmark" hidden>
+            <div class="bench-header">
+              <div>
+                <h2 class="bench-title">In-Browser Benchmark</h2>
+                <p class="bench-subtitle">
+                  Measures local Blood Wasm against optional KaTeX MathML on demand. Nothing runs until you start a run.
+                </p>
+              </div>
+              <div class="bench-controls">
+                <label class="sr-only" for="bench-profile">Benchmark rounds</label>
+                <select id="bench-profile" class="bench-select" aria-label="Benchmark profile">
+                  <option value="quick">Quick · 5 rounds</option>
+                  <option value="standard" selected>Standard · 11 rounds</option>
+                </select>
+                <button id="bench-run-btn" class="tool-btn tool-btn-accent" type="button">Run benchmark</button>
+                <button id="bench-cancel-btn" class="tool-btn" type="button" hidden>Cancel</button>
+                <button id="bench-copy-btn" class="tool-btn" type="button" disabled>Copy JSON</button>
+              </div>
+            </div>
+
+            <div id="bench-progress" class="bench-progress" hidden>
+              <div class="bench-progress-top">
+                <span id="bench-progress-label" class="bench-progress-label">Preparing benchmark…</span>
+                <span id="bench-progress-pct" class="bench-progress-pct">0%</span>
+              </div>
+              <div class="bench-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bench-progress-bar-wrap">
+                <div id="bench-progress-bar" class="bench-progress-bar"></div>
+              </div>
+            </div>
+
+            <div id="bench-error" class="bench-error" role="alert" hidden></div>
+            <div id="bench-stale-notice" class="bench-stale-notice" role="status" hidden></div>
+
+            <div id="bench-intro" class="bench-intro">
+              <div class="bench-scope-grid">
+                <div class="bench-scope-card">
+                  <h3>Current expression</h3>
+                  <p>Times the active inline or display formula against KaTeX MathML.</p>
+                </div>
+                <div class="bench-scope-card">
+                  <h3>40-formula suite</h3>
+                  <p>Runs <code>bench/corpus.mjs</code> across all categories in paired interleaved rounds.</p>
+                </div>
+                <div class="bench-scope-card">
+                  <h3>Article throughput</h3>
+                  <p>Times <code>renderDocument()</code> only when compiled HTML and MathML verify cleanly.</p>
+                </div>
+              </div>
+              <p class="bench-method-note">
+                Each stage warms up first, verifies non-empty valid output, calibrates iteration windows, and alternates engine order between rounds.
+              </p>
+            </div>
+
+            <div id="bench-results" class="bench-results" hidden></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="statusbar" role="status" aria-live="polite">
+      <div class="status-left">
+        <span id="status-dot" class="status-dot is-idle" aria-hidden="true"></span>
+        <span id="status-text" class="status-text">Initializing…</span>
+        <span class="status-sep hide-mobile" aria-hidden="true">·</span>
+        <span id="engine-call" class="status-mono">renderToString({ displayMode: true })</span>
+      </div>
+
+      <div class="status-right">
+        <span id="render-time" class="status-metric">—</span>
+        <span class="status-sep" aria-hidden="true">·</span>
+        <span id="output-size" class="status-metric">—</span>
+        <span class="status-sep hide-mobile" aria-hidden="true">·</span>
+        <span id="input-stats" class="status-metric hide-mobile">0 chars · 0 B</span>
+        <span class="status-sep hide-desktop-small" aria-hidden="true">·</span>
+        <span class="status-hint hide-desktop-small">⌘/Ctrl+↵ render · ? help</span>
+      </div>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="shortcuts-dialog" class="shortcuts-dialog" aria-labelledby="shortcuts-title">
+    <div class="dialog-header">
+      <h2 id="shortcuts-title" class="dialog-title">Keyboard shortcuts</h2>
+      <button id="shortcuts-close" class="icon-btn" type="button" aria-label="Close shortcuts">×</button>
+    </div>
+    <div class="shortcuts-grid">
+      <div class="shortcut-row"><kbd>Ctrl/⌘ + Enter</kbd><span>Render immediately</span></div>
+      <div class="shortcut-row"><kbd>Ctrl/⌘ + S</kbd><span>Download output</span></div>
+      <div class="shortcut-row"><kbd>Alt + 1 / 2 / 3</kbd><span>Inline / Display / Article mode</span></div>
+      <div class="shortcut-row"><kbd>Tab / Shift+Tab</kbd><span>Indent / outdent 2 spaces</span></div>
+      <div class="shortcut-row"><kbd>Esc</kbd><span>Release Tab focus trap</span></div>
+      <div class="shortcut-row"><kbd>← / →</kbd><span>Resize divider or switch tabs</span></div>
+      <div class="shortcut-row"><kbd>?</kbd><span>Open this reference</span></div>
+    </div>
+    <p class="dialog-note">
+      Rendering runs locally inside a Web Worker using Blood WebAssembly with bundled STIX Two Math.
+      KaTeX loads only when you run a benchmark. Article previews run in a script-free
+      <code>&lt;iframe sandbox=""&gt;</code>.
+    </p>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+# blatex
+
+**A LaTeX math-to-MathML and article-to-HTML/PDF engine written in [Blood](https://github.com/anomalyco/blood) (`0.0.28`): 12-20× faster than KaTeX (MathML) and 2.7-5.5× faster than Rust `math-core`.**
+
+[![Speed vs KaTeX](https://img.shields.io/badge/vs_KaTeX_(MathML)-12%E2%80%9320%C3%97_faster-e11d48?style=flat-square)](#performance-benchmarks)
+[![Speed vs KaTeX HTML](https://img.shields.io/badge/vs_KaTeX_(HTML%2BMathML)-55%E2%80%93127%C3%97_faster-9333ea?style=flat-square)](#performance-benchmarks)
+[![Speed vs Rust math-core](https://img.shields.io/badge/vs_Rust_math--core-2.8%C3%97_Wasm_%7C_5.5%C3%97_Native-0d9488?style=flat-square)](#performance-benchmarks)
+[![Wasm Size](https://img.shields.io/badge/blatex.wasm-422_KiB_(zero_imports)-2563eb?style=flat-square)](#highlights)
+[![License: MIT](https://img.shields.io/badge/license-MIT-475569?style=flat-square)](LICENSE)
+
+Compiles to both a zero-import **WebAssembly** module (`dist/blatex.wasm`, 422 KiB) for Node.js and browsers and a **native static library** (`build/libblatex.a`), with a KaTeX-style JavaScript API, full LaTeX article compilation, CLI, bundled **STIX Two Math** typography, headless-Chrome PDF export, and a local interactive playground.
+
+![blatex Benchmark Chart: 12-20x faster than KaTeX](docs/benchmarks.svg)
+
+---
+
+## Performance Benchmarks
+
+> **Headline**: Across real formula suites and full LaTeX articles in JavaScript/WebAssembly, **`blatex` runs 12-20× faster than KaTeX (`output: 'mathml'`)**: specifically **12.8×** on 500 distinct generated formulas, **13.8×** on the 40-formula mixed suite, **14.4×** on complex formulas and medium articles, **19.7×** on equation-heavy articles, **20.4×** on matrices, and **21.9×** on 2,304-equation large articles (and **55-127× faster** than KaTeX's default HTML+MathML mode). Natively (`libblatex.a`), Blood reaches **893,800 equations/sec** and **273 large articles/sec (3.66 ms each)**, which is **4.6-6.0× faster** than Rust `math-core` `0.9.1`.
+
+Measured on **AMD Ryzen 5 3550H** (Linux x64, `schedutil`), **Node v26.8.1** (V8 `14.6.202.34`), **Blood `0.0.28`**, **Rust `math-core` `0.9.1`**, and **KaTeX `0.19.6`**.
+Every timed run validates determinism, XML/MathML well-formedness, `xmlns`, exact `<annotation encoding="application/x-tex">`, and cross-engine normalized math text before timing. No input memoization is used on any engine.
+
+Raw reproducible JSON reports (with every per-round sample, round order, and SHA-256 digest):
+- [`bench/results/wasm-bench.json`](bench/results/wasm-bench.json): 24 Williams-balanced rounds, normal GC
+- [`bench/results/native-bench.json`](bench/results/native-bench.json): 15 interleaved rounds, `--release` (`opt=3`)
+- [`bench/results/pdf-bench.json`](bench/results/pdf-bench.json): cold startup, first render, and 15 warmed PDF runs
+
+### 1. JavaScript / WebAssembly (Blood Wasm vs Rust `math-core` Wasm vs KaTeX)
+
+All MathML-only engines (`Blood`, `Rust math-core`, `KaTeX mathml`) emit `xmlns` and `<annotation encoding="application/x-tex">`. `KaTeX html+mathml` is listed separately because it emits ~7× larger visual HTML+MathML trees. For articles, Blood parses the full LaTeX source (`renderDocument`), whereas Rust and KaTeX receive pre-structured JS article models and only render the math equations.
+
+| Workload | Blood Wasm | Rust `math-core` Wasm | KaTeX MathML | KaTeX HTML+MathML* | Blood vs KaTeX MathML | Blood vs Rust Wasm |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `suite/mixed` (40 eqs) | **142.5 µs** (280.7k eq/s) | 385.4 µs (103.8k eq/s) | 1.96 ms (20.4k eq/s) | 7.82 ms (5.1k eq/s) | **13.82×** | **2.72×** |
+| `suite/inline` (40 eqs) | **138.3 µs** (289.2k eq/s) | 400.1 µs (100.0k eq/s) | 2.10 ms (19.1k eq/s) | 7.96 ms (5.0k eq/s) | **14.63×** | **2.79×** |
+| `suite/display` (40 eqs) | **138.0 µs** (289.8k eq/s) | 389.2 µs (102.8k eq/s) | 1.94 ms (20.7k eq/s) | 7.79 ms (5.1k eq/s) | **13.98×** | **2.77×** |
+| `variable/generated` (500 eqs) | **1.53 ms** (325.9k eq/s) | 4.27 ms (117.0k eq/s) | 19.64 ms (25.5k eq/s) | 88.83 ms (5.6k eq/s) | **12.77×** | **2.84×** |
+| `category/simple` (10 eqs) | **18.6 µs** (537.3k eq/s) | 40.8 µs (245.0k eq/s) | 167.7 µs (59.6k eq/s) | 790.7 µs (12.6k eq/s) | **8.96×** | **2.22×** |
+| `category/medium` (10 eqs) | **27.8 µs** (359.9k eq/s) | 76.3 µs (131.0k eq/s) | 338.3 µs (29.6k eq/s) | 1.48 ms (6.8k eq/s) | **12.21×** | **2.76×** |
+| `category/complex` (12 eqs) | **49.9 µs** (240.4k eq/s) | 156.4 µs (76.7k eq/s) | 735.2 µs (16.3k eq/s) | 2.97 ms (4.0k eq/s) | **14.43×** | **3.05×** |
+| `category/matrix` (8 eqs) | **34.0 µs** (235.6k eq/s) | 99.7 µs (80.3k eq/s) | 700.7 µs (11.4k eq/s) | 2.52 ms (3.2k eq/s) | **20.35×** | **2.93×** |
+| `article/small` (24 eqs) | **69.5 µs** (14,382 docs/s) | 209.6 µs (4,771 docs/s) | 929.9 µs (1,075 docs/s) | 4.02 ms (249 docs/s) | **12.91×** | **2.99×** |
+| `article/medium` (360 eqs) | **924.6 µs** (1,082 docs/s) | 2.98 ms (335 docs/s) | 13.66 ms (73.2 docs/s) | 74.47 ms (13.4 docs/s) | **14.43×** | **3.24×** |
+| `article/equation-heavy` (280 eqs) | **787.3 µs** (1,270 docs/s) | 2.78 ms (360 docs/s) | 16.79 ms (59.5 docs/s) | 79.09 ms (12.6 docs/s) | **19.71×** | **3.62×** |
+| `article/large` (2,304 eqs) | **6.52 ms** (153 docs/s) | 21.11 ms (47.4 docs/s) | 145.96 ms (6.9 docs/s) | 819.35 ms (1.2 docs/s) | **21.86×** | **3.41×** |
+
+*\*`katex-html` emits full visual HTML + MathML (~7× larger output; 54.7×–126.7× slower than Blood MathML).*
+
+### 2. Native Binary: Blood (`libblatex.a`) vs Rust `math-core` `0.9.1`
+
+In-process native benchmark ([`bench/native/`](bench/native/)) comparing Blood's compiled static library against Rust `math-core` in both its default compact config (no `xmlns`/`<annotation>`) and annotation-matched config (`xml_namespace: true, annotation: true`).
+
+| Workload | Blood Native | Rust `math-core` (default) | Rust `math-core` (annotated) | Blood vs Rust (annotated) |
+| --- | ---: | ---: | ---: | ---: |
+| `suite/mixed` (40 eqs) | **51.9 µs** (771.0k eq/s) | 256.1 µs (156.2k eq/s) | 261.6 µs (152.9k eq/s) | **5.08×** |
+| `variable/generated` (500 eqs) | **559.4 µs** (893.8k eq/s) | 3.23 ms (154.6k eq/s) | 3.04 ms (164.7k eq/s) | **5.46×** |
+| `category/simple` (10 eqs) | **5.11 µs** (1.96M eq/s) | 26.8 µs (372.7k eq/s) | 27.8 µs (360.0k eq/s) | **5.24×** |
+| `category/medium` (10 eqs) | **9.88 µs** (1.01M eq/s) | 52.8 µs (189.4k eq/s) | 53.1 µs (188.2k eq/s) | **5.46×** |
+| `category/complex` (12 eqs) | **19.8 µs** (605.2k eq/s) | 107.1 µs (112.0k eq/s) | 108.1 µs (111.0k eq/s) | **5.42×** |
+| `category/matrix` (8 eqs) | **13.8 µs** (578.1k eq/s) | 62.8 µs (127.4k eq/s) | 65.1 µs (122.8k eq/s) | **4.63×** |
+| `formula/pythagoras` | **0.44 µs** (2.27M eq/s) | 2.34 µs (426.6k eq/s) | 2.36 µs (424.0k eq/s) | **5.37×** |
+| `formula/quadratic` | **0.74 µs** (1.35M eq/s) | 4.33 µs (231.0k eq/s) | 4.42 µs (226.4k eq/s) | **5.99×** |
+
+**Native Blood Whole-Document Throughput** (separate; `math-core` has no LaTeX document parser):
+
+| Article Workload | Equations | Input Size | Median | Docs / sec | Input MB/s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `article/small` | 24 | 4.5 KB | **40.3 µs** | **24,800 docs/s** | 111.1 MB/s |
+| `article/medium` | 360 | 60.8 KB | **540.6 µs** | **1,850 docs/s** | 112.4 MB/s |
+| `article/equation-heavy` | 280 | 27.1 KB | **431.0 µs** | **2,320 docs/s** | 62.8 MB/s |
+| `article/large` | 2,304 | 384.3 KB | **3.66 ms** | **273 docs/s** | 104.9 MB/s |
+
+> **Architectural note**: This compares two specific library designs rather than languages in the abstract. `blatex` writes MathML directly in a single streaming pass over pre-allocated buffers, whereas `math-core` builds an arena AST and runs semantic enrichment passes. In Wasm, JS↔Wasm UTF-8 boundary crossing and string allocation narrows the ratio from ~5× native to ~2.8×.
+
+### 3. Full PDF Pipeline (`example/article.tex` → Blood HTML + STIX Two Math → Headless Chrome → PDF)
+
+Measured separately (`node bench/pdf.mjs`, Chrome `147.0.7727.137`, 2 warmup + 15 sequential runs):
+
+- **Cold startup**: `610.1 ms` (`4.4 ms` Wasm load + `605.6 ms` browser launch)
+- **Warmed sequential median**: **405.4 ms** (`±10.7 ms` MAD, **2.47 PDFs/sec**):
+  - Blood `renderDocument()`: **0.5 ms** (`0.12%` of total)
+  - STIX Two Math embed: **0.1 ms**
+  - Chromium layout + print-to-PDF: **404.9 ms** (`99.85%` of total)
+
+---
+
+## Highlights
+
+- **Single-pass Blood engine**: Lexer, bounded macro expander, 624-command TeX symbol table, MathML renderer, and full LaTeX `article` compiler (`\documentclass`, preamble macros, sections, `\label`/`\ref`/`\eqref`, `equation`/`align`/`gather`, nested lists, `abstract`, `quote`, `verbatim`, print CSS).
+- **Zero-dependency JS/Browser runtime**: Synchronous Node API (`index.mjs`), streaming WebAssembly browser loader (`browser.mjs`), safe DOM insertion (`render`, `renderMathInElement`), and strict TypeScript declarations (`index.d.ts`, `browser.d.mts`, `lib/*.d.mts`).
+- **Publication-grade typography & PDF export**: Bundles SIL OFL 1.1 **STIX Two Math** (`assets/stix-two-math.woff2`) so tall parentheses, matrix brackets, piecewise braces, and integrals stretch identically offline in browsers, exported HTML, and headless-Chrome PDFs (`lib/pdf.mjs`, `bin/blatex.mjs`).
+- **Honest compatibility & verification**:
+  - **540 / 540** benchmark formulas (40 hand-written + 500 generated) pass strict `@xmldom/xmldom` DOM-equivalence and normalized math text checks against both KaTeX `0.19.6` and Rust `math-core` `0.9.1`.
+  - **821 / 997** examples from KaTeX `0.19.6`'s full `docs/support_table.md` render with valid MathML (remaining 176 are unsupported commands/aliases such as text accents, nested text styles, and `mhchem`).
+
+![blatex Interactive Wasm Playground](docs/playground.png)
+
+---
+
+## Quick Start
+
+### Node.js
+
+```js
+import { renderToString, renderDocument } from './index.mjs';
+
+const mathml = renderToString(String.raw`\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}`, {
+  displayMode: true,
+});
+
+const html = renderDocument(String.raw`
+\documentclass{article}
+\title{Quick Note}
+\begin{document}
+\maketitle
+The identity $e^{i\pi} + 1 = 0$ holds.
+\end{document}
+`);
+```
+
+### Browser (WebAssembly)
+
+```js
+import { load } from './browser.mjs';
+
+const engine = await load('/dist/blatex.wasm');
+engine.render(String.raw`\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`, document.getElementById('eq'), {
+  displayMode: true,
+});
+engine.renderMathInElement(document.body);
+```
+
+### CLI & PDF Export
+
+```sh
+# Render inline or display MathML
+./bin/blatex.mjs -e 'E = mc^2'
+./bin/blatex.mjs --display -e '\sum_{n=1}^\infty \frac{1}{n^2} = \frac{\pi^2}{6}'
+
+# Render a complete self-contained HTML article (with embedded STIX Two Math)
+./bin/blatex.mjs --document example/article.tex -o article.html
+
+# Export a publication-ready A4 or Letter PDF
+./bin/blatex.mjs --pdf example/article.tex -o article.pdf
+./bin/blatex.mjs --pdf --format Letter --no-page-numbers example/article.tex -o letter.pdf
+```
+
+### Interactive Playground & Live Browser Benchmark
+
+```sh
+npm run playground
+# Open http://127.0.0.1:4173/
+```
+
+---
+
+## Building, Testing & Reproducing Benchmarks
+
+Requires **Blood `0.0.28`** on `PATH` (or project-local `.tools/bin` sourced via `. scripts/env.sh`) and Node.js `>= 20`.
+
+```sh
+# Check, lint, and run Blood unit tests
+npm run check
+
+# Rebuild WebAssembly (dist/blatex.wasm) and native staticlib (build/libblatex.a)
+npm run build
+npm run build:native
+
+# Run all JS, browser, CLI, PDF, and benchmark equivalence tests
+npm test
+node --test bench/
+
+# Reproduce benchmarks
+node bench/run.mjs --json build/bench-wasm.json
+sh bench/native/scripts/run.sh --json build/rustbench/results.json
+node bench/pdf.mjs --json build/pdf-bench.json
+```
+
+See [bench/README.md](bench/README.md), [bench/native/README.md](bench/native/README.md), [bench/pdf.md](bench/pdf.md), and [example/README.md](example/README.md) for detailed methodology and options.
+
+## License
+
+MIT. See [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md) (including SIL OFL 1.1 for bundled STIX Two Math in [assets/OFL.txt](assets/OFL.txt)).

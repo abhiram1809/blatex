@@ -1,0 +1,210 @@
+namespace blatex
+
+@derive(Copy, Eq)
+priv enum SymbolKind { Missing, Letter, Upright, Operator, Large, Integral, Function, Limit, Delimiter }
+priv struct Symbol { kind: SymbolKind = .Missing, text: str = "" }
+
+@derive(Copy, Eq)
+priv enum Placement { Ordinary, Auto, Beside, Stacked }
+
+@derive(Copy, Eq)
+priv enum Scope { Whole, Group, Index, Fence, Cell, Substack }
+
+@derive(Copy, Eq)
+priv enum Stop { End, Brace, Bracket, Right, Middle, Column, NextRow, EndTable }
+
+/// Parser state contains no references to a particular document. Offsets in
+/// the output buffer serve as bookmarks, even if the backing store grows.
+priv struct Math {
+    pos: u64 = 0
+    base: u64
+    depth: u64 = 0
+    display: bool
+    font: math.tex.MathAlphabet = .Default
+    tagged: bool = false
+}
+
+priv fn formula(s: str, display: bool, base: u64, defs: [math.tex.Macro], mut out: std.bytes.Bytes) fails { ParseError } {
+    if s.len() > MAX_FORMULA { fail ParseError { offset: base, message: "Equation exceeds 64 KiB" } }
+    out.push_str(if display {
+        r#"<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow>"#
+    } else {
+        r#"<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow>"#
+    })
+    let p = Math { base, display }
+    if defs.len() > 0 || s.contains("newcommand") {
+        let expanded = math.tex.expand_macros(s, defs) catch {
+            math.tex.ParseError { offset, kind } => fail ParseError { offset: base + offset, message: "Macro expansion failed ($kind)" }
+        }
+        let _ = row(expanded, mut p, mut out, .Whole)?
+    } else {
+        let _ = row(s, mut p, mut out, .Whole)?
+    }
+    out.push_str(r#"</mrow><annotation encoding="application/x-tex">"#)
+    html.escape_text_into(s, mut out)
+    out.push_str("</annotation></semantics></math>")
+}
+
+priv fn enter(mut p: Math) fails { ParseError } {
+    if p.depth >= MAX_DEPTH { fail ParseError { offset: p.base + p.pos, message: "Math nesting limit exceeded" } }
+    p.depth += 1
+}
+
+/// A row ends on its own delimiter only. In particular an ampersand or a
+/// right delimiter in a nested group must not silently end an outer table.
+priv fn row(s: str, mut p: Math, mut out: std.bytes.Bytes, scope: Scope) -> Stop fails { ParseError } {
+    enter(mut p)?
+    let display = p.display
+    let font = p.font
+    let styles: u64 = 0
+    let result: Stop = .End
+    let row_start = out.len()
+    let infix = false
+    let choose = false
+    while true {
+        trivia(s, mut p.pos)
+        let start = p.pos
+        let c = at(s, start)
+        if out.len() > MAX_OUTPUT { fail ParseError { offset: p.base + start, message: "Output exceeds 32 MiB" } }
+        if c == 0 {
+            if scope != .Whole { fail ParseError { offset: p.base + start, message: "Unclosed group, delimiter or environment" } }
+            break
+        }
+        if c == '}' {
+            if scope != .Group && scope != .Substack { fail ParseError { offset: p.base + start, message: "Unexpected closing brace" } }
+            p.pos += 1
+            result = .Brace
+            break
+        }
+        if c == ']' && scope == .Index { p.pos += 1; result = .Bracket; break }
+        if c == '&' {
+            if scope != .Cell { fail ParseError { offset: p.base + start, message: "Unexpected alignment separator" } }
+            p.pos += 1
+            result = .Column
+            break
+        }
+        let mark = out.len()
+        let placement: Placement = .Ordinary
+        if c == '\\' {
+            let name = control(s, mut p.pos)
+            if name == "right" || name == "middle" {
+                if scope != .Fence { fail ParseError { offset: p.base + start, message: "Delimiter without matching \\left" } }
+                result = if name == "right" { .Right } else { .Middle }
+                break
+            }
+            if name == "\\" || name == "cr" {
+                if scope != .Cell && scope != .Substack { fail ParseError { offset: p.base + start, message: "Row break outside a table" } }
+                result = .NextRow
+                break
+            }
+            if name == "end" {
+                if scope != .Cell { fail ParseError { offset: p.base + start, message: "Unexpected \\end" } }
+                result = .EndTable
+                break
+            }
+            if name == "over" || name == "atop" || name == "choose" {
+                if infix { fail ParseError { offset: p.base + start, message: "Repeated infix fraction" } }
+                infix = true
+                choose = name == "choose"
+                while styles > 0 { out.push_str("</mstyle>"); styles -= 1 }
+                if choose { insert_tag(mut out, row_start, r#"<mrow><mo>(</mo><mfrac linethickness="0"><mrow>"#) }
+                else if name == "atop" { insert_tag(mut out, row_start, r#"<mfrac linethickness="0"><mrow>"#) }
+                else { insert_tag(mut out, row_start, "<mfrac><mrow>") }
+                out.push_str("</mrow><mrow>")
+                continue
+            }
+            if declaration(name, s, mut p, mut out)? {
+                styles += 1
+                if styles > MAX_DEPTH { fail ParseError { offset: p.base + start, message: "Too many style declarations" } }
+                continue
+            }
+            placement = command(name, s, start, mut p, mut out)?
+        } else if c == '^' || c == '_' || c == '\'' {
+            out.push_str("<mrow></mrow>")
+        } else {
+            placement = atom(s, mut p, mut out, false)?
+        }
+        trivia(s, mut p.pos)
+        let next = at(s, p.pos)
+        if next == '^' || next == '_' || next == '\'' || (next == '\\' && placement != .Ordinary) {
+            scripts(s, mut p, mut out, mark, placement)?
+        }
+    }
+    while styles > 0 { out.push_str("</mstyle>"); styles -= 1 }
+    if infix { out.push_str("</mrow></mfrac>"); if choose { out.push_str("<mo>)</mo></mrow>") } }
+    p.display = display
+    p.font = font
+    p.depth -= 1
+    result
+}
+
+priv fn argument(s: str, mut p: Math, mut out: std.bytes.Bytes) fails { ParseError } {
+    trivia(s, mut p.pos)
+    let c = at(s, p.pos)
+    if c == 0 || c == '}' || c == '^' || c == '_' || c == '&' {
+        fail ParseError { offset: p.base + p.pos, message: "Expected a math argument" }
+    }
+    if c == '{' {
+        p.pos += 1
+        out.push_str("<mrow>")
+        let _ = row(s, mut p, mut out, .Group)?
+        out.push_str("</mrow>")
+    } else {
+        enter(mut p)?
+        let _ = atom(s, mut p, mut out, true)?
+        p.depth -= 1
+    }
+}
+
+priv fn scripts(s: str, mut p: Math, mut out: std.bytes.Bytes, mark: u64, placement: Placement) fails { ParseError } {
+    let stacked = placement == .Stacked || (placement == .Auto && p.display)
+    if placement != .Ordinary && at(s, p.pos) == '\\' {
+        if is_command(s, p.pos, "\\limits") { p.pos += 7; stacked = true }
+        else if is_command(s, p.pos, "\\nolimits") { p.pos += 9; stacked = false }
+        else if is_command(s, p.pos, "\\displaylimits") { p.pos += 14; stacked = p.display }
+        else { return }
+        trivia(s, mut p.pos)
+    }
+    let sub = false
+    let sup = false
+    let start = out.len()
+    let middle = start
+    let display = p.display
+    p.display = false
+    while true {
+        let c = at(s, p.pos)
+        if c != '^' && c != '_' && c != '\'' { break }
+        if (c == '_' && sub) || (c != '_' && sup) {
+            fail ParseError { offset: p.base + p.pos, message: "Duplicate subscript or superscript" }
+        }
+        let flip = c == '_' && sup
+        if c == '_' { sub = true } else { sup = true }
+        if c == '\'' {
+            out.push_str("<mrow><mo>")
+            while at(s, p.pos) == '\'' { p.pos += 1; out.push_str("′") }
+            out.push_str("</mo>")
+            trivia(s, mut p.pos)
+            if at(s, p.pos) == '^' { p.pos += 1; argument(s, mut p, mut out)? }
+            out.push_str("</mrow>")
+        } else {
+            p.pos += 1
+            argument(s, mut p, mut out)?
+        }
+        if flip { reverse_children(mut out, start, middle) }
+        middle = out.len()
+        trivia(s, mut p.pos)
+    }
+    p.display = display
+    if !sub && !sup { return }
+    let (open, close) = if stacked {
+        if sub && sup { ("<munderover>", "</munderover>") }
+        else if sub { ("<munder>", "</munder>") }
+        else { ("<mover>", "</mover>") }
+    } else {
+        if sub && sup { ("<msubsup>", "</msubsup>") }
+        else if sub { ("<msub>", "</msub>") }
+        else { ("<msup>", "</msup>") }
+    }
+    insert_tag(mut out, mark, open)
+    out.push_str(close)
+}

@@ -1,0 +1,39 @@
+namespace blatex
+
+/// mode 0 = inline, 1 = display, 2 = article. A positive return value is
+/// the required byte count. Retry with a larger buffer if necessary. A
+/// negative value encodes -(offset + 1) and a NUL-terminated error in dst.
+/// Zero is reserved for runtime traps and never signals a successful render.
+@export("blatex_render")
+pub fn render(src: [u8], mode: u32, mut dst: [u8]) -> i32 {
+    let result = try compile(src, mode)
+    match move result {
+        .Ok(bytes) => {
+            if dst.len() >= bytes.len() { let _ = std.slice.copy_bytes(mut dst, bytes) }
+            bytes.len().to_i32()
+        }
+        .Err(err) => {
+            if dst.len() > 0 {
+                let count = std.slice.copy_bytes(mut dst, err.message)
+                dst[std.num.min(count, dst.len() - 1)] = 0
+            }
+            -1 - err.offset.to_i32()
+        }
+    }
+}
+
+pub fn compile(src: [u8], mode: u32) -> std.bytes.Bytes fails { ParseError } {
+    if src.len() > MAX_SOURCE { fail ParseError { offset: MAX_SOURCE, message: "Input exceeds 4 MiB" } }
+    let s = std.text.from_utf8_slice(src) catch {
+        std.Malformed { at: offset } => fail ParseError { offset, message: "Input is not UTF-8" }
+    }
+    safe_source(s)?
+    let out = std.bytes.Bytes.with_capacity(std.num.min(s.len() * 10 + 256, 1_048_576))
+    match mode {
+        0 | 1 => formula(s, mode == 1, 0, [], mut out)?
+        2 => article(s, mut out)?
+        _ => fail ParseError { offset: 0, message: "Unknown render mode" }
+    }
+    if out.len() > MAX_OUTPUT { fail ParseError { offset: s.len(), message: "Output exceeds 32 MiB" } }
+    move out
+}

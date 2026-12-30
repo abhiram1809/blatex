@@ -1,0 +1,310 @@
+{
+  "schema": "blatex-pdf-bench/2",
+  "meta": {
+    "timestamp": "2026-12-30T18:33:49.749Z",
+    "mode": "end-to-end-tex-to-pdf",
+    "fixtureOnly": false,
+    "quick": false,
+    "argv": [
+      "--json",
+      "build/pdf-bench.json",
+      "--save-pdf",
+      "tmp/pdfs/article.pdf"
+    ],
+    "input": {
+      "path": "example/article.tex",
+      "bytes": 5233,
+      "sha256": "78dfbb56fd1c74d5c93088031f89eec5757fba298b21c39929229291baa745d8"
+    },
+    "renderer": {
+      "package": "blatex",
+      "version": "0.1.0",
+      "wasm": {
+        "path": "dist/blatex.wasm",
+        "bytes": 422183,
+        "sha256": "7ef03ffe357a63c2a930e8a1617693b25dffe9675f5d62b5cb21182e7681a1ca"
+      },
+      "mathFont": {
+        "path": "assets/stix-two-math.woff2",
+        "bytes": 391952,
+        "sha256": "8d9f93c643a6155577bfc408686358540450ed93537b979f66441d639128e5d5"
+      },
+      "pdfConfig": {
+        "preferCSSPageSize": true,
+        "pageNumbers": true,
+        "format": null,
+        "margin": null,
+        "printBackground": true,
+        "embedFont": true,
+        "javaScriptEnabled": false,
+        "offline": true
+      }
+    },
+    "browser": {
+      "executablePath": "/opt/google/chrome/chrome",
+      "version": "147.0.7727.137",
+      "playwrightVersion": "1.66.1"
+    },
+    "compiler": {
+      "bloodVersion": "blood 0.0.28 (#de7e0ab5, store vintage #b6a0044a)",
+      "nodeVersion": "v26.8.1",
+      "v8Version": "14.6.202.34-node.28"
+    },
+    "system": {
+      "platform": "linux",
+      "arch": "x64",
+      "release": "7.2.2-arch1-1",
+      "cpuModel": "AMD Ryzen 5 3550H with Radeon Vega Mobile Gfx",
+      "cpuCores": 8,
+      "totalMemBytes": 24991805440,
+      "loadAvg": [
+        2.62,
+        2.92,
+        3
+      ],
+      "nodeVersion": "v26.8.1",
+      "v8Version": "14.6.202.34-node.28",
+      "gitCommit": null,
+      "gitDirty": null
+    }
+  },
+  "coldStartup": {
+    "engineLoadMs": 4.4284919999999985,
+    "browserLaunchMs": 605.6444909999999,
+    "totalStartupMs": 610.0729829999999
+  },
+  "firstFullPdf": {
+    "bloodMs": 14.400210000000001,
+    "fontEmbedMs": 2.4892499999999984,
+    "pdfMs": 401.826009,
+    "totalMs": 418.715469,
+    "htmlBytes": 562674,
+    "pdfBytes": 66378
+  },
+  "warmed": {
+    "warmup": 2,
+    "runs": 15,
+    "totalMs": {
+      "n": 15,
+      "min": 387.1300890000002,
+      "max": 424.084836,
+      "mean": 404.63053033333324,
+      "median": 405.4382489999998,
+      "stddev": 11.98006267784292,
+      "cv": 0.02960741165026224,
+      "mad": 10.65278699999999,
+      "madPct": 0.02627474597247482,
+      "q1": 393.1521275,
+      "q3": 413.7647195000002,
+      "iqr": 20.612592000000177,
+      "p95": 421.27196999999967,
+      "ciLo": 391.5187930000002,
+      "ciHi": 414.72955100000036
+    },
+    "bloodMs": {
+      "n": 15,
+      "min": 0.39742000000023836,
+      "max": 1.2079009999997652,
+      "mean": 0.5456390000001041,
+      "median": 0.46371599999974933,
+      "stddev": 0.2028199491716659,
+      "cv": 0.3717108732543444,
+      "mad": 0.024606999999832624,
+      "madPct": 0.05306480690734399,
+      "q1": 0.44566150000014204,
+      "q3": 0.58483949999993,
+      "iqr": 0.13917799999978797,
+      "p95": 0.8592723000005202,
+      "ciLo": 0.4467930000000706,
+      "ciHi": 0.5627629999999044
+    },
+    "fontEmbedMs": {
+      "n": 15,
+      "min": 0.03830199999993056,
+      "max": 0.11883399999987887,
+      "mean": 0.05774646666644306,
+      "median": 0.0501750000003085,
+      "stddev": 0.02230757895507383,
+      "cv": 0.38630205868572987,
+      "mad": 0.010730000000876316,
+      "madPct": 0.21385151969726643,
+      "q1": 0.04219499999976506,
+      "q3": 0.06569899999931295,
+      "iqr": 0.023503999999547887,
+      "p95": 0.09808949999996909,
+      "ciLo": 0.04110799999989467,
+      "ciHi": 0.06612499999937427
+    },
+    "pdfMs": {
+      "n": 15,
+      "min": 386.6218689999996,
+      "max": 422.75322300000016,
+      "mean": 404.0240266000001,
+      "median": 404.93429700000024,
+      "stddev": 11.924247483289324,
+      "cv": 0.029513708834684734,
+      "mad": 10.935060000000249,
+      "madPct": 0.027004529082900186,
+      "q1": 392.5160370000003,
+      "q3": 413.2544314999998,
+      "iqr": 20.73839449999946,
+      "p95": 420.5227716999997,
+      "ciLo": 391.03283700000065,
+      "ciHi": 414.2118039999996
+    },
+    "pdfsPerSec": 2.4664668478281646,
+    "rawSamples": [
+      {
+        "run": 1,
+        "bloodMs": 0.6069159999999556,
+        "fontEmbedMs": 0.04110799999989467,
+        "pdfMs": 389.1420290000001,
+        "totalMs": 389.7942310000001,
+        "htmlBytes": 562674,
+        "pdfBytes": 66378
+      },
+      {
+        "run": 2,
+        "bloodMs": 1.2079009999997652,
+        "fontEmbedMs": 0.11883399999987887,
+        "pdfMs": 422.75322300000016,
+        "totalMs": 424.084836,
+        "htmlBytes": 562674,
+        "pdfBytes": 66378
+      },
+      {
+        "run": 3,
+        "bloodMs": 0.4445300000002135,
+        "fontEmbedMs": 0.051427000000330736,
+        "pdfMs": 402.35017800000014,
+        "totalMs": 402.84906,
+        "htmlBytes": 562674,
+        "pdfBytes": 66378
+      },
+      {
+        "run": 4,
+        "bloodMs": 0.46371599999974933,
+        "fontEmbedMs": 0.03830199999993056,
+        "pdfMs": 404.93429700000024,
+        "totalMs": 405.4382489999998,
+        "htmlBytes": 562674,
+        "pdfBytes": 66378
+      },
+      {
+        "run": 5,
+        "bloodMs": 0.4620419999996557,
+        "fontEmbedMs": 0.038642999999865424,
+        "pdfMs": 412.297059,
+        "totalMs": 412.799888,
+        "htmlBytes": 562674,
+        "pdfBytes": 66378
+      },
+      {
+        "run": 6,
+        "bloodMs": 0.5627629999999044,
+        "fontEmbedMs": 0.04754999999977372,
+        "pdfMs": 389.03003700000045,
+        "totalMs": 389.6441159999995,
+        "htmlBytes": 562674,
+        "pdfBytes": 66378
+      },
+      {
+        "run": 7,
+        "bloodMs": 0.475999000000229,
+        "fontEmbedMs": 0.039444999999432184,
+        "pdfMs": 414.2118039999996,
+        "totalMs": 414.72955100000036,
+        "htmlBytes": 562674,
+        "pdfBytes": 66378
+      },
+      {
+        "run": 8,
+        "bloodMs": 0.6165850000006685,
+        "fontEmbedMs": 0.06612499999937427,
+        "pdfMs": 401.3479640000005,
+        "totalMs": 402.03501199999937,
+        "htmlBytes": 562674,
+        "pdfBytes": 66378
+      },
+      {
+        "run": 9,
+        "bloodMs": 0.4165560000001278,
+        "fontEmbedMs": 0.0891990000000078,
+        "pdfMs": 386.6218689999996,
+        "totalMs": 387.1300890000002,
+        "htmlBytes": 562674,
+        "pdfBytes": 66378
+      },
+      {
+        "run": 10,
+        "bloodMs": 0.39742000000023836,
+        "fontEmbedMs": 0.056055999999443884,
+        "pdfMs": 406.5230650000003,
+        "totalMs": 406.9798579999997,
+        "htmlBytes": 562674,
+        "pdfBytes": 66378
+      },
+      {
+        "run": 11,
+        "bloodMs": 0.4467930000000706,
+        "fontEmbedMs": 0.0501750000003085,
+        "pdfMs": 419.56686399999944,
+        "totalMs": 420.06645599999956,
+        "htmlBytes": 562674,
+        "pdfBytes": 66378
+      },
+      {
+        "run": 12,
+        "bloodMs": 0.45248499999979686,
+        "fontEmbedMs": 0.047410000000127184,
+        "pdfMs": 410.15741700000035,
+        "totalMs": 410.65954500000043,
+        "htmlBytes": 562674,
+        "pdfBytes": 66378
+      },
+      {
+        "run": 13,
+        "bloodMs": 0.4819100000004255,
+        "fontEmbedMs": 0.06527299999925162,
+        "pdfMs": 416.392519,
+        "totalMs": 416.9428090000001,
+        "htmlBytes": 562674,
+        "pdfBytes": 66378
+      },
+      {
+        "run": 14,
+        "bloodMs": 0.7098600000008446,
+        "fontEmbedMs": 0.07336799999939103,
+        "pdfMs": 393.999237,
+        "totalMs": 394.7854619999998,
+        "htmlBytes": 562674,
+        "pdfBytes": 66378
+      },
+      {
+        "run": 15,
+        "bloodMs": 0.4391089999999167,
+        "fontEmbedMs": 0.043281999999635445,
+        "pdfMs": 391.03283700000065,
+        "totalMs": 391.5187930000002,
+        "htmlBytes": 562674,
+        "pdfBytes": 66378
+      }
+    ]
+  },
+  "validation": {
+    "math": {
+      "total": 65,
+      "display": 9,
+      "errors": 0
+    },
+    "pdf": {
+      "validPdfHeaderAndTrailer": true,
+      "pageCount": 2,
+      "pageSize": "594.96 x 841.92 pts (A4)",
+      "extractedTextLength": 3313,
+      "titlePresent": true,
+      "stixFontEmbedded": true,
+      "fontCount": 4
+    }
+  }
+}

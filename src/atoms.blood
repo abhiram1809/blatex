@@ -1,0 +1,178 @@
+namespace blatex
+
+priv fn identifier(cp: u32, upright: bool, font: math.tex.MathAlphabet, mut out: std.bytes.Bytes) {
+    if font == .Default && !upright || font == .Italic {
+        out.push_str("<mi>")
+        let _ = out.push_scalar(cp)
+    } else {
+        out.push_str(r#"<mi mathvariant="normal">"#)
+        let _ = out.push_scalar(if font == .Default { cp } else { math.tex.map_math_alnum(cp, font) })
+    }
+    out.push_str("</mi>")
+}
+
+priv fn emit_symbol(sym: Symbol, font: math.tex.MathAlphabet, mut out: std.bytes.Bytes) -> Placement {
+    match sym.kind {
+        .Letter | .Upright => {
+            let cp = std.text.decode_char(sym.text, 0)
+            if cp.len == sym.text.len() && cp.c != 38 && cp.c != 60 && cp.c != 62 {
+                identifier(cp.c, sym.kind == .Upright, font, mut out)
+            } else {
+                out.push_str(r#"<mi mathvariant="normal">"#)
+                html.escape_text_into(sym.text, mut out)
+                out.push_str("</mi>")
+            }
+            return .Ordinary
+        }
+        .Large | .Integral => out.push_str(r#"<mo largeop="true" movablelimits="false">"#)
+        .Limit | .Function => out.push_str(r#"<mo form="prefix" movablelimits="false" lspace="0" rspace="0.1667em">"#)
+        .Delimiter => out.push_str(r#"<mo fence="true" stretchy="false">"#)
+        _ => out.push_str("<mo>")
+    }
+    html.escape_text_into(sym.text, mut out)
+    out.push_str("</mo>")
+    match sym.kind {
+        .Limit | .Large => .Auto
+        .Function | .Integral => .Beside
+        _ => .Ordinary
+    }
+}
+
+priv fn atom(s: str, mut p: Math, mut out: std.bytes.Bytes, single: bool) -> Placement fails { ParseError } {
+    let start = p.pos
+    let c = s.byte(start)
+    if c == '\\' {
+        let name = control(s, mut p.pos)
+        return command(name, s, start, mut p, mut out)?
+    }
+    p.pos += 1
+    if c == '{' {
+        out.push_str("<mrow>")
+        let _ = row(s, mut p, mut out, .Group)?
+        out.push_str("</mrow>")
+    } else if std.text.is_ascii_alpha(c) {
+        if p.font == .Default {
+            out.push_str("<mi>")
+            out.push_byte(c)
+            out.push_str("</mi>")
+        } else { identifier(c.to_u32(), false, p.font, mut out) }
+    } else if std.text.is_ascii_digit(c) || (c == '.' && !single && std.text.is_ascii_digit(at(s, p.pos))) {
+        // Braceless arguments take ONE token. Thus \frac12 is 1 over 2,
+        // and x^23 is x squared followed by 3.
+        if !single {
+            while std.text.is_ascii_digit(at(s, p.pos)) { p.pos += 1 }
+            if c != '.' && at(s, p.pos) == '.' && std.text.is_ascii_digit(at(s, p.pos + 1)) {
+                p.pos += 1
+                while std.text.is_ascii_digit(at(s, p.pos)) { p.pos += 1 }
+            }
+        }
+        out.push_str("<mn>")
+        if p.font == .Default { out.push_str_range(s, start, p.pos - start) }
+        else {
+            for i in start..p.pos { let _ = out.push_scalar(math.tex.map_math_alnum(s.byte(i).to_u32(), p.font)) }
+        }
+        out.push_str("</mn>")
+    } else if c >= 128 {
+        let scalar = std.text.decode_char(s, start)
+        p.pos = start + scalar.len
+        let cp: u32 = scalar.c
+        if cp == 0x2211 || cp == 0x220f || cp == 0x2210 || cp == 0x22c2 || cp == 0x22c3 {
+            return emit_symbol(Symbol { kind: .Large, text: s[start..p.pos].clone() }, p.font, mut out)
+        }
+        if cp >= 0x222b && cp <= 0x2233 {
+            return emit_symbol(Symbol { kind: .Integral, text: s[start..p.pos].clone() }, p.font, mut out)
+        }
+        if (cp >= 0x2190 && cp <= 0x22ff) || (cp >= 0x27c0 && cp <= 0x2aff) || cp == 0xd7 || cp == 0xb1 || cp == 0xf7 {
+            out.push_str("<mo>")
+            let _ = out.push_scalar(cp)
+            out.push_str("</mo>")
+        } else { identifier(cp, cp >= 0x391 && cp <= 0x3a9, p.font, mut out) }
+    } else {
+        match c {
+            '-' => out.push_str("<mo>−</mo>")
+            '*' => out.push_str("<mo>∗</mo>")
+            '<' => out.push_str("<mo>&lt;</mo>")
+            '>' => out.push_str("<mo>&gt;</mo>")
+            '~' => out.push_str(r#"<mspace width="0.3333em"/>"#)
+            '$' | '#' | '&' => fail ParseError { offset: p.base + start, message: "Escape special characters in math mode" }
+            '(' | ')' | '[' | ']' | '|' => {
+                out.push_str(r#"<mo stretchy="false">"#)
+                out.push_byte(c)
+                out.push_str("</mo>")
+            }
+            _ => { out.push_str("<mo>"); out.push_byte(c); out.push_str("</mo>") }
+        }
+    }
+    .Ordinary
+}
+
+priv fn fence_char(s: str, mut p: Math) -> str fails { ParseError } {
+    trivia(s, mut p.pos)
+    let start = p.pos
+    if at(s, start) == '\\' {
+        let name = control(s, mut p.pos)
+        if name == "{" || name == "}" { return name.to_owned() }
+        if name == "|" { return "∥" }
+        let sym = lookup(name)
+        if sym.kind == .Delimiter || name == "uparrow" || name == "downarrow" || name == "updownarrow"
+            || name == "Uparrow" || name == "Downarrow" || name == "Updownarrow" { return sym.text }
+    } else if start < s.len() {
+        let cp = std.text.decode_char(s, start)
+        p.pos += cp.len
+        if cp.c == 60 { return "⟨" }
+        if cp.c == 62 { return "⟩" }
+        if cp.c == 46 { return "" }
+        if math.tex.lookup_delimiter_char(cp.c).is_some() { return s[start..p.pos].clone() }
+    }
+    fail ParseError { offset: p.base + start, message: "Expected a delimiter" }
+}
+
+priv fn fence(glyph: str, size: str, mut out: std.bytes.Bytes) {
+    if glyph.len() == 0 { return }
+    out.push_str(r#"<mo fence="true" stretchy="true" symmetric="true""#)
+    if size.len() != 0 {
+        out.push_str(" minsize=\"")
+        out.push_str(size)
+        out.push_str("\" maxsize=\"")
+        out.push_str(size)
+        out.push_str("\"")
+    }
+    out.push_byte('>')
+    html.escape_text_into(glyph, mut out)
+    out.push_str("</mo>")
+}
+
+priv fn delimited(s: str, mut p: Math, mut out: std.bytes.Bytes) fails { ParseError } {
+    out.push_str("<mrow>")
+    fence(fence_char(s, mut p)?, "", mut out)
+    while true {
+        let stop = row(s, mut p, mut out, .Fence)?
+        fence(fence_char(s, mut p)?, "", mut out)
+        if stop == .Right { break }
+    }
+    out.push_str("</mrow>")
+}
+
+priv fn space(width: str, mut out: std.bytes.Bytes) {
+    out.push_str("<mspace width=\"")
+    out.push_str(width)
+    out.push_str("\"/>")
+}
+
+priv fn math_space(name: str, mut out: std.bytes.Bytes) -> bool {
+    let width = match name {
+        "," | "thinspace" => "0.1667em"
+        ":" | ">" | "medspace" => "0.2222em"
+        ";" | "thickspace" => "0.2778em"
+        "!" | "negthinspace" => "-0.1667em"
+        "negmedspace" => "-0.2222em"
+        "negthickspace" => "-0.2778em"
+        " " | "space" | "nobreakspace" => "0.3333em"
+        "enspace" | "enskip" => "0.5em"
+        "quad" => "1em"
+        "qquad" => "2em"
+        _ => return false
+    }
+    space(width, mut out)
+    true
+}

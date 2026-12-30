@@ -1,0 +1,206 @@
+namespace blatex
+
+priv fn render_doc(src: str) -> str fails { ParseError } {
+    let bytes = compile(src, 2)?
+    bytes.to_str() ?? fail ParseError { offset: 0, message: "Non-UTF8 output" }
+}
+
+priv fn expect_err(src: str) -> ParseError {
+    let res = try compile(src, 2)
+    match move res {
+        .Ok(_) => {
+            assert false
+            ParseError { offset: 0, message: "Expected error" }
+        }
+        .Err(err) => move err
+    }
+}
+
+test "plain snippet paragraphs blank lines crlf and par" {
+    let html = render_doc("First line\ncontinued.\r\n\r\nSecond paragraph.\n   \t  \nThird\\par Fourth")?
+    assert html.contains("<p>First line continued.</p>")
+    assert html.contains("<p>Second paragraph.</p>")
+    assert html.contains("<p>Third</p><p>Fourth</p>")
+}
+
+test "comments inside and between paragraphs" {
+    let html = render_doc("% leading comment\nHello% glued\nworld\n% mid comment\nstill same\n% before blank\n\nNext para")?
+    assert html.contains("<p>Helloworld still same</p>")
+    assert html.contains("<p>Next para</p>")
+    assert !html.contains("leading comment")
+    assert !html.contains("mid comment")
+}
+
+test "full document preamble maketitle and headings" {
+    let src = r#"\documentclass{article}
+\usepackage{amsmath, amssymb}
+\title{A \emph{Test} Title}
+\author{Alice \and Bob}
+\date{2026}
+\begin{document}
+\maketitle
+\section{First}
+Intro text.
+\subsection{Sub A}
+\subsubsection{Deep A}
+\section*{Unnumbered}
+\subsection*{Sub Star}
+\subsubsection*{Deep Star}
+\section{Second}
+\subsection{Sub B}
+\end{document}
+"#
+    let html = render_doc(src)?
+    assert html.contains(r#"<title>A \emph{Test} Title</title>"#)
+    assert html.contains("<header><h1>A <em>Test</em> Title</h1>")
+    assert html.contains(r#"<p class="author">Alice  ·  Bob</p>"#)
+    assert html.contains(r#"<p class="date">2026</p></header>"#)
+    assert html.contains(r#"<h2 id="sec-1"><span class="secnum">1</span>First</h2>"#)
+    assert html.contains(r#"<h3 id="sec-1-1"><span class="secnum">1.1</span>Sub A</h3>"#)
+    assert html.contains(r#"<h4 id="sec-1-1-1"><span class="secnum">1.1.1</span>Deep A</h4>"#)
+    assert html.contains("<h2>Unnumbered</h2>")
+    assert html.contains("<h3>Sub Star</h3>")
+    assert html.contains("<h4>Deep Star</h4>")
+    assert html.contains(r#"<h2 id="sec-2"><span class="secnum">2</span>Second</h2>"#)
+    assert html.contains(r#"<h3 id="sec-2-1"><span class="secnum">2.1</span>Sub B</h3>"#)
+}
+
+test "math delimiters inline and display" {
+    let src = r#"Inline $a + b$ and \(c + d\) then
+$$e^2$$
+and
+\[f^2\]
+followed by text."#
+    let html = render_doc(src)?
+    assert html.contains("<p>Inline <math")
+    assert html.contains("and <math")
+    assert html.contains(r#"</p><div class="display"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block">"#)
+    assert html.contains("e^2</annotation></semantics></math></div>")
+    assert html.contains(r#"<p>and</p><div class="display"><math"#)
+    assert html.contains("f^2</annotation></semantics></math></div><p>followed by text.</p>")
+}
+
+test "math environments equation align gather and refs" {
+    let src = r#"See Section~\ref{sec:main}, \eqref{eq:one}, and \ref{eq:two}.
+
+\section{Main}\label{sec:main}
+
+\begin{equation}
+  x^2 + y^2 = z^2 \label{eq:one}
+\end{equation}
+
+\begin{equation*}
+  a = b
+\end{equation*}
+
+\begin{align}
+  u &= 1 \\
+  v &= 2 \label{eq:two}
+\end{align}
+
+\begin{align*}
+  p &= q
+\end{align*}
+
+\begin{gather}
+  m = n \\
+  k = l
+\end{gather}
+
+\begin{gather*}
+  r = s
+\end{gather*}
+"#
+    let html = render_doc(src)?
+    assert html.contains(r##"<a href="#sec-1">1</a>"##)
+    assert html.contains(r##"<a href="#eq-1">(1)</a>"##)
+    assert html.contains(r##"<a href="#eq-2">2</a>"##)
+    assert html.contains(r#"<div class="display numbered" id="eq-1">"#)
+    assert html.contains(r#"<span class="eqnum">(1)</span></div>"#)
+    assert html.contains(r#"<div class="display numbered" id="eq-2">"#)
+    assert html.contains(r#"<span class="eqnum">(2)</span></div>"#)
+    assert html.contains(r#"<div class="display numbered" id="eq-3">"#)
+    assert html.contains(r#"<span class="eqnum">(3)</span></div>"#)
+    assert html.contains("<mtable")
+}
+
+test "nested lists abstract center quote verbatim and newpage" {
+    let src = r#"\begin{abstract}
+Summary with $x$.
+\end{abstract}
+\begin{center}
+Centered line.
+\end{center}
+\begin{quote}
+Quoted text.
+\end{quote}
+\begin{itemize}
+  \item[Note:] First item.
+
+  Second paragraph in item.
+  \begin{enumerate}
+    \item Nested one
+    \item Nested two
+  \end{enumerate}
+  \item Second item
+\end{itemize}
+\newpage
+\begin{verbatim}
+% not a comment
+<script>& $x$ \unknown
+\end{verbatim}
+"#
+    let html = render_doc(src)?
+    assert html.contains(r#"<section class="abstract"><h2>Abstract</h2><p>Summary with <math"#)
+    assert html.contains(r#"<div class="center"><p>Centered line.</p></div>"#)
+    assert html.contains("<blockquote><p>Quoted text.</p></blockquote>")
+    assert html.contains("<ul><li><p><strong>Note:</strong> First item.</p><p>Second paragraph in item.</p><ol><li><p>Nested one</p></li><li><p>Nested two</p></li></ol></li><li><p>Second item</p></li></ul>")
+    assert html.contains(r#"<div class="pagebreak"></div>"#)
+    assert html.contains(r#"<pre>% not a comment
+&lt;script&gt;&amp; $x$ \unknown
+</pre>"#)
+}
+
+test "macros in document equations" {
+    let src = r#"\documentclass{article}
+\newcommand{\R}{\mathbb{R}}
+\begin{document}
+Let $x \in \R$.
+\end{document}
+"#
+    let html = render_doc(src)?
+    assert html.contains("ℝ")
+}
+
+test "malformed inputs error cleanly with utf8 byte offsets" {
+    // Multibyte UTF-8: α (2) + β (2) + γ (2) + ' ' (1) = 7 bytes before \bogus
+    let e1 = expect_err(r#"αβγ \bogus"#)
+    assert e1.offset == 7
+
+    // Unclosed environments and delimiters
+    let _ = expect_err(r#"\documentclass{article}\begin{document}hello"#)
+    let _ = expect_err(r#"\begin{itemize}\item a"#)
+    let _ = expect_err(r#"\begin{itemize}\item a\end{enumerate}"#)
+    let _ = expect_err(r#"\begin{itemize}missing item\end{itemize}"#)
+    let _ = expect_err(r#"\item outside"#)
+    let _ = expect_err(r#"hello\end{document}"#)
+    let _ = expect_err(r#"\documentclass{article}\begin{document}ok\end{document}trailing"#)
+    let _ = expect_err(r#"\begin{equation}x = 1"#)
+    let _ = expect_err(r#"\begin{verbatim}no end"#)
+    let _ = expect_err(r#"$$x + 1"#)
+    let _ = expect_err(r#"\[x + 1"#)
+    let _ = expect_err(r#"$x + 1"#)
+    let _ = expect_err(r#"\(x + 1"#)
+    let _ = expect_err(r#"\textbf{$$x$$}"#)
+    let _ = expect_err(r#"\section*{NoNum}\label{bad}"#)
+    let _ = expect_err(r#"See \ref{missing}."#)
+    let _ = expect_err(r#"\title{A}\maketitle\maketitle"#)
+    let _ = expect_err(r#"\begin{unknownenv}x\end{unknownenv}"#)
+
+    // Depth cap prevents stack overflow / hang
+    let deep = std.text.with_capacity(2048)
+    for _i in 0..70 { deep.push(r#"\begin{center}"#) }
+    deep.push("x")
+    for _i in 0..70 { deep.push(r#"\end{center}"#) }
+    let _ = expect_err(deep)
+}

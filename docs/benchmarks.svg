@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 510" width="880" height="510" role="img" aria-labelledby="title desc">
+  <title id="title">blatex Benchmark: 12-20x Faster than KaTeX</title>
+  <desc id="desc">Throughput comparison of Blood 0.0.28 (Native and WebAssembly), Rust math-core 0.9.1 (Native and WebAssembly), and KaTeX 0.19.6 (MathML and HTML+MathML) across 500 distinct formulas and end-to-end articles.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f1117"/>
+      <stop offset="100%" stop-color="#151923"/>
+    </linearGradient>
+    <linearGradient id="bloodGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#f43f5e"/>
+    </linearGradient>
+    <linearGradient id="bloodWasmGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#be123c"/>
+      <stop offset="100%" stop-color="#fb7185"/>
+    </linearGradient>
+    <linearGradient id="rustGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+    <linearGradient id="katexGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="880" height="510" rx="14" fill="url(#bg)" stroke="#262c3a" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="44" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">blatex: 12-20× Faster Than KaTeX</text>
+  <text x="32" y="66" fill="#94a3b8" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13">Blood 0.0.28 (Wasm &amp; Native) vs Rust math-core 0.9.1 vs KaTeX 0.19.6 · AMD Ryzen 5 3550H · Node v26.8.1 · Validated MathML</text>
+
+  <!-- KPI Cards -->
+  <g transform="translate(32, 86)">
+    <rect x="0" y="0" width="194" height="74" rx="9" fill="#1a1f2c" stroke="#2a3142"/>
+    <text x="14" y="21" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5" font-weight="600" letter-spacing="0.6">VS KATEX (MATHML)</text>
+    <text x="14" y="49" fill="#fb7185" font-family="ui-monospace, SFMono-Regular, monospace" font-size="23" font-weight="700">12–20×</text>
+    <text x="14" y="65" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5">13.8× mixed · 20.4× matrix</text>
+
+    <rect x="208" y="0" width="194" height="74" rx="9" fill="#1a1f2c" stroke="#2a3142"/>
+    <text x="222" y="21" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5" font-weight="600" letter-spacing="0.6">VS KATEX (HTML+MML)</text>
+    <text x="222" y="49" fill="#f8fafc" font-family="ui-monospace, SFMono-Regular, monospace" font-size="23" font-weight="700">55–127×</text>
+    <text x="222" y="65" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5">MathML vs ~7× HTML tree</text>
+
+    <rect x="416" y="0" width="194" height="74" rx="9" fill="#1a1f2c" stroke="#2a3142"/>
+    <text x="430" y="21" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5" font-weight="600" letter-spacing="0.6">BLOOD NATIVE MATH</text>
+    <text x="430" y="49" fill="#f8fafc" font-family="ui-monospace, SFMono-Regular, monospace" font-size="23" font-weight="700">893.8k/s</text>
+    <text x="430" y="65" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5">5.46× Rust math-core</text>
+
+    <rect x="624" y="0" width="192" height="74" rx="9" fill="#1a1f2c" stroke="#2a3142"/>
+    <text x="638" y="21" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5" font-weight="600" letter-spacing="0.6">2,304-EQ ARTICLE</text>
+    <text x="638" y="49" fill="#f8fafc" font-family="ui-monospace, SFMono-Regular, monospace" font-size="23" font-weight="700">3.66 ms</text>
+    <text x="638" y="65" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5">273/s native · 153/s Wasm</text>
+  </g>
+
+  <!-- Main Bar Chart Panel -->
+  <g transform="translate(32, 178)">
+    <rect x="0" y="0" width="816" height="296" rx="10" fill="#161b26" stroke="#262c3a"/>
+    <text x="18" y="27" fill="#f1f5f9" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600">Math Throughput: 500 Distinct Formulas (eq/sec, higher is faster)</text>
+    <text x="798" y="27" text-anchor="end" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">24 balanced rounds (Wasm) · 15 (Native)</text>
+
+    <!-- Grid lines (x=210..690, width=480 for 893.8k) -->
+    <g stroke="#242b3b" stroke-width="1">
+      <line x1="210" y1="46" x2="210" y2="254"/>
+      <line x1="330" y1="46" x2="330" y2="254" stroke-dasharray="3 3"/>
+      <line x1="450" y1="46" x2="450" y2="254" stroke-dasharray="3 3"/>
+      <line x1="570" y1="46" x2="570" y2="254" stroke-dasharray="3 3"/>
+      <line x1="690" y1="46" x2="690" y2="254" stroke-dasharray="3 3"/>
+    </g>
+
+    <!-- Row 1: Blood Native 893.8k -> 480px -->
+    <text x="18" y="70" fill="#f8fafc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">Blood Native</text>
+    <text x="108" y="70" fill="#64748b" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">(libblatex.a)</text>
+    <rect x="210" y="54" width="480" height="22" rx="4" fill="url(#bloodGrad)"/>
+    <text x="702" y="70" fill="#fb7185" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700">893.8k eq/s</text>
+
+    <!-- Row 2: Blood Wasm 325.9k -> 175px -->
+    <text x="18" y="106" fill="#f8fafc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">Blood Wasm</text>
+    <text x="102" y="106" fill="#64748b" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">(Node / JS)</text>
+    <rect x="210" y="90" width="175" height="22" rx="4" fill="url(#bloodWasmGrad)"/>
+    <text x="702" y="106" fill="#fda4af" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="700">325.9k eq/s</text>
+    <text x="394" y="106" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">12.8× KaTeX · 2.84× Rust Wasm</text>
+
+    <!-- Row 3: Rust Native 164.7k -> 88.5px -->
+    <text x="18" y="142" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="500">Rust Native</text>
+    <text x="96" y="142" fill="#64748b" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">(math-core)</text>
+    <rect x="210" y="126" width="88.5" height="22" rx="4" fill="url(#rustGrad)"/>
+    <text x="702" y="142" fill="#5eead4" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="600">164.7k eq/s</text>
+
+    <!-- Row 4: Rust Wasm 117.0k -> 62.8px -->
+    <text x="18" y="178" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="500">Rust Wasm</text>
+    <text x="92" y="178" fill="#64748b" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">(math-core)</text>
+    <rect x="210" y="162" width="62.8" height="22" rx="4" fill="#14b8a6" fill-opacity="0.72"/>
+    <text x="702" y="178" fill="#99f6e4" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="600">117.0k eq/s</text>
+
+    <!-- Row 5: KaTeX MathML 25.5k -> 13.7px -->
+    <text x="18" y="214" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="500">KaTeX MathML</text>
+    <text x="118" y="214" fill="#64748b" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11.5">(JS)</text>
+    <rect x="210" y="198" width="13.7" height="22" rx="4" fill="url(#katexGrad)"/>
+    <text x="702" y="214" fill="#fcd34d" font-family="ui-monospace, SFMono-Regular, monospace" font-size="13" font-weight="600">25.5k eq/s</text>
+
+    <!-- Row 6: KaTeX HTML+MathML 5.6k -> 3.5px -->
+    <text x="18" y="248" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" font-weight="500">KaTeX HTML*</text>
+    <text x="108" y="248" fill="#64748b" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">(+MML, ~7×)</text>
+    <rect x="210" y="232" width="4" height="20" rx="2" fill="#a855f7"/>
+    <text x="702" y="248" fill="#c084fc" font-family="ui-monospace, SFMono-Regular, monospace" font-size="12.5" font-weight="600">5.6k eq/s</text>
+
+    <!-- Footer note -->
+    <text x="18" y="280" fill="#64748b" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">All MathML engines emit xmlns + &lt;annotation encoding="application/x-tex"&gt; with zero caching. *KaTeX HTML+MathML builds ~7× larger visual DOM trees.</text>
+  </g>
+
+  <text x="32" y="494" fill="#64748b" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Raw JSON reports with all per-round samples &amp; SHA-256 digests: bench/results/{wasm,native,pdf}-bench.json</text>
+</svg>
