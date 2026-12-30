@@ -10,6 +10,12 @@
 
 Compiles to both a zero-import **WebAssembly** module (`dist/blatex.wasm`, 422 KiB) for Node.js and browsers and a **native static library** (`build/libblatex.a`), with a KaTeX-style JavaScript API, full LaTeX article compilation, CLI, bundled **STIX Two Math** typography, headless-Chrome PDF export, and a local interactive playground.
 
+### Real-Time Character Stream: `blatex` (Blood Wasm) vs KaTeX
+
+Unedited 1x wall-clock recording in headless Chrome: two parallel Web Workers re-rendering a 200-equation math paper on every incoming character of a live stream (apples-to-apples MathML output with `xmlns` and TeX annotations, zero caching). **`blatex` finishes in 0.45s while KaTeX takes 6.16s (13.8x faster in real time).**
+
+![Real-Time Character Stream: blatex vs KaTeX](docs/stream-race.gif)
+
 ![blatex Benchmark Chart: 12-20x faster than KaTeX](docs/benchmarks.svg)
 
 ---
@@ -94,7 +100,11 @@ Measured separately (`node bench/pdf.mjs`, Chrome `147.0.7727.137`, 2 warmup + 1
   - **540 / 540** benchmark formulas (40 hand-written + 500 generated) pass strict `@xmldom/xmldom` DOM-equivalence and normalized math text checks against both KaTeX `0.19.6` and Rust `math-core` `0.9.1`.
   - **821 / 997** examples from KaTeX `0.19.6`'s full `docs/support_table.md` render with valid MathML (remaining 176 are unsupported commands/aliases such as text accents, nested text styles, and `mhchem`).
 
-![blatex Interactive Wasm Playground](docs/playground.png)
+### Live Playground Streaming (Blood Wasm Web Worker)
+
+Character-by-character streaming into the local playground editor with sub-millisecond (`0.10-0.30 ms`) Blood WebAssembly rendering and bundled STIX Two Math:
+
+![blatex Live Playground Character Stream](docs/playground-stream.gif)
 
 ---
 
