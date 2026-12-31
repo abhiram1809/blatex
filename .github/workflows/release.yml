@@ -1,0 +1,164 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing SemVer release tag to verify and publish (e.g. v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify:
+    name: Verify & Pack Release Artifacts
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout exact release tag
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify HEAD matches exact release tag commit
+        run: |
+          set -euo pipefail
+          tag_commit=$(git rev-parse --verify "refs/tags/${RELEASE_TAG}^{commit}")
+          head_commit=$(git rev-parse HEAD)
+          if [ "$tag_commit" != "$head_commit" ]; then
+            echo "Checkout HEAD (${head_commit}) does not match tag ${RELEASE_TAG} (${tag_commit})" >&2
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify version manifests match release tag
+        run: node scripts/version.mjs --check --tag "$RELEASE_TAG"
+
+      - name: Verify committed Wasm module exports
+        run: node scripts/verify-wasm.mjs dist/blatex.wasm
+
+      - name: Install Poppler utilities and probe Chromium sandbox
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils
+          if [ ! -x /usr/bin/google-chrome ] && [ ! -x /opt/google/chrome/chrome ]; then
+            npx playwright-core install chromium --with-deps
+          fi
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import { createPdfRenderer, findBrowserExecutable } from "./lib/pdf.mjs";
+
+            const execPath = findBrowserExecutable();
+            if (!execPath) throw new Error("No Chrome/Chromium executable found in CI");
+            const r = createPdfRenderer({ executablePath: execPath, chromiumSandbox: true, timeoutMs: 15000 });
+            try {
+              await r.renderHtmlToPdf("<!doctype html><html><head><title>probe</title></head><body>ok</body></html>", { embedFont: false });
+            } catch (err) {
+              const detail = `${err?.message ?? ""} ${err?.cause?.message ?? ""}`;
+              if (/sandbox|suid|namespace|apparmor|zygote|clone/i.test(detail)) {
+                fs.appendFileSync(process.env.GITHUB_ENV, "BLATEX_NO_SANDBOX=1\n");
+              } else {
+                throw err;
+              }
+            } finally {
+              await r.close();
+            }
+          '
+
+      - name: Run full test and benchmark equivalence suites
+        run: |
+          npm test
+          npm run test:bench
+
+      - name: Pack release artifacts and checksums
+        run: |
+          mkdir -p release-artifacts
+          tarball=$(npm pack --pack-destination release-artifacts | tail -n 1)
+          cp dist/blatex.wasm release-artifacts/blatex.wasm
+          (cd release-artifacts && sha256sum "$tarball" blatex.wasm > SHA256SUMS.txt)
+          cat release-artifacts/SHA256SUMS.txt
+
+      - name: Extract changelog notes
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const tag = process.env.RELEASE_TAG;
+            const ver = tag.replace(/^v/, "");
+            const md = fs.existsSync("CHANGELOG.md") ? fs.readFileSync("CHANGELOG.md", "utf8") : "";
+            const escaped = ver.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const re = new RegExp(`^## \\[${escaped}\\][^\\n]*\\n([\\s\\S]*?)(?=^## \\[|(?![\\s\\S]))`, "m");
+            const m = re.exec(md);
+            if (m && m[1].trim()) {
+              fs.writeFileSync("release-artifacts/NOTES.md", m[1].trim() + "\n", "utf8");
+            }
+          '
+
+      - name: Upload verified release artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-artifacts
+          path: release-artifacts/
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: build-and-verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download verified release artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-artifacts
+          path: release-artifacts
+
+      - name: Create GitHub Release
+        run: |
+          set -euo pipefail
+          flags=()
+          core_tag="${RELEASE_TAG%%+*}"
+          if [[ "$core_tag" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+          if [ -s release-artifacts/NOTES.md ]; then
+            gh release create "$RELEASE_TAG" \
+              release-artifacts/*.tgz \
+              release-artifacts/blatex.wasm \
+              release-artifacts/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "blatex ${RELEASE_TAG}" \
+              --notes-file release-artifacts/NOTES.md \
+              "${flags[@]}"
+          else
+            gh release create "$RELEASE_TAG" \
+              release-artifacts/*.tgz \
+              release-artifacts/blatex.wasm \
+              release-artifacts/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "blatex ${RELEASE_TAG}" \
+              --generate-notes \
+              "${flags[@]}"
+          fi

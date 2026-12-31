@@ -7,6 +7,7 @@ export type {
   RenderOptions,
 } from './lib/engine.mjs';
 export { ParseError, createEngine } from './lib/engine.mjs';
+export { VERSION } from './lib/version.mjs';
 
 import type {
   BlatexEngine,

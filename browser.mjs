@@ -1,5 +1,6 @@
 import { createEngine } from './lib/engine.mjs';
 export { ParseError, createEngine } from './lib/engine.mjs';
+export { VERSION } from './lib/version.mjs';
 
 export async function load(url = new URL('./dist/blatex.wasm', import.meta.url)) {
   const response = await fetch(url);

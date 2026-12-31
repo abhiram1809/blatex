@@ -2,6 +2,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { VERSION } from '../lib/version.mjs';
 
 // Align with engine MAX_INPUT (4 MiB) in lib/engine.mjs.
 const MAX_INPUT_BYTES = 4 * 1024 * 1024;
@@ -41,6 +42,7 @@ PDF Options (only used with --pdf):
   --scale <number>         Print scale factor between 0.1 and 2
 
 Other:
+  -v, --version            Show blatex version and exit
   -h, --help               Show this help text and exit
 
 Environment (for --pdf):
@@ -113,6 +115,7 @@ function parseArgs(argv) {
     scale: null,
     usedPdfOptions: [],
     help: false,
+    version: false,
     positionals: [],
   };
 
@@ -150,6 +153,10 @@ function parseArgs(argv) {
     }
     if (arg === '-h' || arg === '--help') {
       opts.help = true;
+      continue;
+    }
+    if (arg === '-v' || arg === '--version') {
+      opts.version = true;
       continue;
     }
     if (arg === '--inline') {
@@ -271,7 +278,7 @@ function parseArgs(argv) {
     opts.positionals.push(arg);
   }
 
-  if (opts.help) return opts;
+  if (opts.help || opts.version) return opts;
 
   opts.mode = opts.mode ?? 'inline';
 
@@ -383,9 +390,10 @@ async function readInput(opts) {
       if (stat.isDirectory()) {
         throw new CliError(`Input path is a directory: "${sanitizeText(arg)}"`);
       }
-      if (stat.isFile()) {
-        return readFileStrict(arg);
+      if (!stat.isFile()) {
+        throw new CliError(`Input path is not a regular file: "${sanitizeText(arg)}"`);
       }
+      return readFileStrict(arg);
     }
     if (opts.mode === 'document' || opts.mode === 'pdf') {
       if (/[\\\r\n]/.test(arg)) {
@@ -407,12 +415,23 @@ async function readInput(opts) {
   throw new UsageError('No input provided. Pass a TeX expression, file path, or pipe stdin (see --help).');
 }
 
+function lstatSafe(filePath) {
+  try {
+    return fs.lstatSync(filePath);
+  } catch {
+    return null;
+  }
+}
+
 function writeFileAtomic(outputPath, data) {
   const resolved = path.resolve(outputPath);
   const existing = statSafe(resolved);
   if (existing && existing.isDirectory()) {
     throw new CliError(`Output path is a directory: "${sanitizeText(outputPath)}"`);
   }
+  const existingLstat = lstatSafe(resolved);
+  const preserveMode =
+    existingLstat && existingLstat.isFile() ? existingLstat.mode & 0o777 : null;
 
   const dir = path.dirname(resolved);
   if (!statSafe(dir)?.isDirectory()) {
@@ -426,6 +445,9 @@ function writeFileAtomic(outputPath, data) {
   let fd;
   try {
     fd = fs.openSync(tmpPath, 'wx', 0o666);
+    if (preserveMode !== null && process.platform !== 'win32') {
+      fs.fchmodSync(fd, preserveMode);
+    }
     fs.writeFileSync(fd, payload);
     fs.fsyncSync(fd);
     fs.closeSync(fd);
@@ -486,6 +508,10 @@ async function main(argv) {
   const opts = parseArgs(argv);
   if (opts.help) {
     await writeStdout(HELP_TEXT);
+    return 0;
+  }
+  if (opts.version) {
+    await writeStdout(`blatex ${VERSION}\n`);
     return 0;
   }
 

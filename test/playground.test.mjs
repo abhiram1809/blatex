@@ -97,6 +97,7 @@ describe('playground server, assets, security, and article', () => {
       ['/favicon.svg', 'image/svg+xml; charset=utf-8'],
       ['/browser.mjs', 'text/javascript; charset=utf-8'],
       ['/lib/engine.mjs', 'text/javascript; charset=utf-8'],
+      ['/lib/version.mjs', 'text/javascript; charset=utf-8'],
       ['/dist/blatex.wasm', 'application/wasm'],
       ['/bench/corpus.mjs', 'text/javascript; charset=utf-8'],
       ['/vendor/katex.mjs', 'text/javascript; charset=utf-8'],

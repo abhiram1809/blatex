@@ -9,16 +9,19 @@ import { chromium } from 'playwright-core';
 
 import blatex, {
   ParseError,
+  VERSION,
   createEngine,
   renderToString,
   renderDocument,
 } from '../index.mjs';
+import { findBrowserExecutable } from '../lib/pdf.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const WASM_PATH = path.join(ROOT, 'dist', 'blatex.wasm');
 const WASM_BYTES = fs.readFileSync(WASM_PATH);
-const CHROME_PATH = '/opt/google/chrome/chrome';
+const CHROME_PATH = findBrowserExecutable();
+const PKG_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 const MATHML_NS = 'http://www.w3.org/1998/Math/MathML';
 const encoder = new TextEncoder();
 
@@ -406,7 +409,7 @@ describe('throwOnError:false, buffer growth, recovery, and malicious inputs', ()
   });
 });
 
-describe('Browser + Node contract and renderMathInElement via Playwright', () => {
+describe('Browser + Node contract and renderMathInElement via Playwright', { skip: !CHROME_PATH && 'No local Chrome/Chromium found' }, () => {
   test('matches Node output, handles streaming/fallback load, safe DOM render, and auto-render', async () => {
     const html = `<!doctype html>
 <html>
@@ -438,7 +441,7 @@ describe('Browser + Node contract and renderMathInElement via Playwright', () =>
         res.end(html);
         return;
       }
-      if (urlPath === '/browser.mjs' || urlPath === '/lib/engine.mjs') {
+      if (urlPath === '/browser.mjs' || urlPath === '/lib/engine.mjs' || urlPath === '/lib/version.mjs') {
         const body = fs.readFileSync(path.join(ROOT, urlPath));
         res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
         res.end(body);
@@ -499,7 +502,7 @@ describe('Browser + Node contract and renderMathInElement via Playwright', () =>
 
       const result = await page.evaluate(
         async ({ formulas, repros }) => {
-          const { load, renderMathInElement, ParseError } = await import('/browser.mjs');
+          const { load, renderMathInElement, ParseError, VERSION: browserVersion } = await import('/browser.mjs');
           const engine = await load('/blatex.wasm');
           const fallbackEngine = await load('/blatex-octet.wasm');
 
@@ -564,6 +567,7 @@ describe('Browser + Node contract and renderMathInElement via Playwright', () =>
           const secondMathCount = article.querySelectorAll('math').length;
 
           return {
+            browserVersion,
             outputs,
             fallbackOut,
             errors,
@@ -592,6 +596,8 @@ describe('Browser + Node contract and renderMathInElement via Playwright', () =>
         { formulas, repros: UNICODE_MACRO_REPROS },
       );
 
+      assert.equal(VERSION, PKG_VERSION);
+      assert.equal(result.browserVersion, PKG_VERSION);
       assert.deepEqual(pageErrors, []);
       assert.deepEqual(result.outputs, expectedOutputs);
       assert.equal(result.fallbackOut, expectedOutputs[0]);

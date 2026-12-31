@@ -82,9 +82,18 @@ describe('blatex CLI', () => {
     assert.match(out, /--margin/);
     assert.match(out, /--scale/);
     assert.match(out, /--output/);
+    assert.match(out, /--version/);
     assert.match(out, /BLATEX_CHROME/);
     assert.match(out, /STIX Two Math/);
     assert.equal(res.stderr.length, 0);
+
+    const pkgVersion = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+    for (const flag of ['-v', '--version']) {
+      const verRes = await runCli([flag]);
+      assert.equal(verRes.code, 0);
+      assert.equal(verRes.stdout.toString('utf8'), `blatex ${pkgVersion}\n`);
+      assert.equal(verRes.stderr.length, 0);
+    }
   });
 
   test('renders inline and display MathML with no browser and no stdout chatter', async () => {
@@ -169,6 +178,19 @@ describe('blatex CLI', () => {
       const devZeroRes = await runCli(['--inline', '-f', '/dev/zero']);
       assert.equal(devZeroRes.code, 1);
       assert.match(devZeroRes.stderr.toString('utf8'), /not a regular file/i);
+
+      // Positional non-regular file must also be rejected, never rendered as TeX or misreported.
+      const posDevZero = await runCli(['--inline', '/dev/zero']);
+      assert.equal(posDevZero.code, 1);
+      assert.match(posDevZero.stderr.toString('utf8'), /not a regular file/i);
+
+      // Overwriting an existing 0600 file must preserve its restrictive permissions.
+      const privateOut = path.join(TMP_ROOT, 'private-out.mml');
+      fs.writeFileSync(privateOut, 'old', { mode: 0o600 });
+      fs.chmodSync(privateOut, 0o600);
+      const privRes = await runCli(['--inline', '-e', 'x^2', '-o', privateOut]);
+      assert.equal(privRes.code, 0);
+      assert.equal(fs.statSync(privateOut).mode & 0o777, 0o600);
     }
   });
 

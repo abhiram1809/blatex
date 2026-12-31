@@ -28,6 +28,7 @@ const STATIC_FILES = new Map([
   ['/favicon.svg', { file: path.join(EXAMPLE_DIR, 'favicon.svg'), contentType: 'image/svg+xml; charset=utf-8' }],
   ['/browser.mjs', { file: path.join(ROOT_DIR, 'browser.mjs'), contentType: 'text/javascript; charset=utf-8' }],
   ['/lib/engine.mjs', { file: path.join(ROOT_DIR, 'lib', 'engine.mjs'), contentType: 'text/javascript; charset=utf-8' }],
+  ['/lib/version.mjs', { file: path.join(ROOT_DIR, 'lib', 'version.mjs'), contentType: 'text/javascript; charset=utf-8' }],
   ['/dist/blatex.wasm', { file: path.join(ROOT_DIR, 'dist', 'blatex.wasm'), contentType: 'application/wasm' }],
   ['/bench/corpus.mjs', { file: path.join(ROOT_DIR, 'bench', 'corpus.mjs'), contentType: 'text/javascript; charset=utf-8' }],
   ['/vendor/katex.mjs', { file: path.join(ROOT_DIR, 'node_modules', 'katex', 'dist', 'katex.mjs'), contentType: 'text/javascript; charset=utf-8' }],

@@ -39,6 +39,7 @@
     "dist/blatex.wasm",
     "bin",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "THIRD_PARTY.md"
   ],
@@ -50,8 +51,11 @@
     "build:native": "sh scripts/build.sh native",
     "check": "sh scripts/build.sh check",
     "test": "node --test test/*.test.mjs",
+    "test:bench": "node --test bench/",
     "bench": "node bench/run.mjs",
-    "playground": "node example/playground.mjs"
+    "playground": "node example/playground.mjs",
+    "version:check": "node scripts/version.mjs --check",
+    "version:bump": "node scripts/version.mjs"
   },
   "engines": {
     "node": ">=20"

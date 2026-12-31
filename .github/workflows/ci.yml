@@ -1,0 +1,207 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # Pinned SHA-256 of blood-0.0.28-linux-x86_64.tar.gz (update when bumping package.blood toolchain)
+  BLOOD_0_0_28_LINUX_X86_64_SHA256: 6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b
+
+jobs:
+  checks:
+    name: Version, Wasm & Codegen Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify synchronized versions
+        run: npm run version:check
+
+      - name: Verify committed Wasm module exports
+        run: node scripts/verify-wasm.mjs dist/blatex.wasm
+
+      - name: Verify generated Blood files are up to date
+        run: |
+          node scripts/symbols.mjs
+          node scripts/style.mjs
+          git diff --exit-code src/symbols.generated.blood src/style.generated.blood
+
+      - name: Verify npm package contents
+        run: npm pack --dry-run
+
+  blood-and-native:
+    name: Blood Compiler & Native Rust FFI
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Read and validate pinned Blood toolchain version
+        id: blood-ver
+        run: |
+          ver=$(node -e '
+            const fs = require("node:fs");
+            const m = /^\s*toolchain:\s*"([^"]+)"/m.exec(fs.readFileSync("package.blood", "utf8"));
+            if (!m || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(m[1])) {
+              console.error("Invalid or missing Blood toolchain version in package.blood");
+              process.exit(1);
+            }
+            process.stdout.write(m[1]);
+          ')
+          echo "version=${ver}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Clang and lld (wasm-ld)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld
+
+      - name: Cache Blood toolchain
+        id: blood-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .tools
+          key: blood-linux-x86_64-${{ steps.blood-ver.outputs.version }}
+
+      - name: Download and verify Blood toolchain
+        if: steps.blood-cache.outputs.cache-hit != 'true'
+        env:
+          BLOOD_VERSION: ${{ steps.blood-ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          mkdir -p .tools
+          tarball="blood-${BLOOD_VERSION}-linux-x86_64.tar.gz"
+          base="https://github.com/anomalyco/blood/releases/download/v${BLOOD_VERSION}"
+          curl -fsSL -o "${tmp}/${tarball}" "${base}/${tarball}"
+          curl -fsSL -o "${tmp}/SHA256SUMS.txt" "${base}/SHA256SUMS.txt"
+          (
+            cd "$tmp"
+            tr -d '\r' < SHA256SUMS.txt \
+              | awk -v f="$tarball" '($2 == f || $2 == "*"f) && $1 ~ /^[0-9a-f]{64}$/ { print; found++ } END { exit (found == 1 ? 0 : 1) }' \
+              | sha256sum -c -
+            if [ "$BLOOD_VERSION" = "0.0.28" ]; then
+              printf '%s  %s\n' "$BLOOD_0_0_28_LINUX_X86_64_SHA256" "$tarball" | sha256sum -c -
+            fi
+          )
+          tar -xzf "${tmp}/${tarball}" -C .tools
+          chmod +x .tools/blood
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: bench/native
+
+      - name: Check, lint, and test Blood engine
+        run: npm run check
+
+      - name: Build Wasm and native static library
+        run: |
+          npm run build
+          npm run build:native
+
+      - name: Run native Rust unit tests (with and without blood feature)
+        run: |
+          cargo test --manifest-path bench/native/Cargo.toml
+          cargo test --manifest-path bench/native/Cargo.toml --no-default-features
+
+      - name: Validate native Blood FFI end-to-end
+        run: cargo run --manifest-path bench/native/Cargo.toml --features blood -- --validate-only --allow-debug --workloads suite/mixed,article/small
+
+  test-node-browser-pdf:
+    name: Node ${{ matrix.node-version }} (Unit, CLI, Playground, PDF & Bench)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Poppler utilities for PDF inspection tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils
+
+      - name: Ensure Chromium is available and probe sandbox support
+        run: |
+          if [ ! -x /usr/bin/google-chrome ] && [ ! -x /opt/google/chrome/chrome ]; then
+            npx playwright-core install chromium --with-deps
+          fi
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import { createPdfRenderer, findBrowserExecutable } from "./lib/pdf.mjs";
+
+            const execPath = findBrowserExecutable();
+            if (!execPath) throw new Error("No Chrome/Chromium executable found in CI");
+            const r = createPdfRenderer({ executablePath: execPath, chromiumSandbox: true, timeoutMs: 15000 });
+            try {
+              await r.renderHtmlToPdf("<!doctype html><html><head><title>probe</title></head><body>ok</body></html>", { embedFont: false });
+              console.log("Chromium sandbox active:", execPath);
+            } catch (err) {
+              const detail = `${err?.message ?? ""} ${err?.cause?.message ?? ""}`;
+              if (/sandbox|suid|namespace|apparmor|zygote|clone/i.test(detail)) {
+                console.log("Runner restricts Chromium sandbox; enabling BLATEX_NO_SANDBOX=1:", detail.slice(0, 200));
+                fs.appendFileSync(process.env.GITHUB_ENV, "BLATEX_NO_SANDBOX=1\n");
+              } else {
+                throw err;
+              }
+            } finally {
+              await r.close();
+            }
+          '
+
+      - name: Run full test suite
+        run: npm test
+
+      - name: Run benchmark equivalence and validator tests
+        run: npm run test:bench
