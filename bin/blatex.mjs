@@ -299,20 +299,47 @@ function decodeUtf8Strict(buffer, label) {
 }
 
 function readFileStrict(filePath) {
-  let stat;
+  const openFlags = fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK ?? 0);
+  let fd;
   try {
-    stat = fs.statSync(filePath);
+    fd = fs.openSync(filePath, openFlags);
   } catch (err) {
     throw new CliError(`Cannot read input file "${sanitizeText(filePath)}": ${sanitizeText(err.code || err.message)}`);
   }
-  if (stat.isDirectory()) {
-    throw new CliError(`Input path is a directory: "${sanitizeText(filePath)}"`);
+  try {
+    const stat = fs.fstatSync(fd);
+    if (stat.isDirectory()) {
+      throw new CliError(`Input path is a directory: "${sanitizeText(filePath)}"`);
+    }
+    if (!stat.isFile()) {
+      throw new CliError(`Input path is not a regular file: "${sanitizeText(filePath)}"`);
+    }
+    if (stat.size > MAX_INPUT_BYTES) {
+      throw new CliError(`Input file exceeds ${MAX_INPUT_BYTES} bytes (4 MiB): "${sanitizeText(filePath)}"`);
+    }
+    const chunks = [];
+    let total = 0;
+    const chunkBuf = Buffer.allocUnsafe(65536);
+    for (;;) {
+      const remaining = MAX_INPUT_BYTES + 1 - total;
+      const toRead = Math.min(chunkBuf.length, remaining);
+      const n = fs.readSync(fd, chunkBuf, 0, toRead, null);
+      if (n === 0) break;
+      total += n;
+      if (total > MAX_INPUT_BYTES) {
+        throw new CliError(`Input file exceeds ${MAX_INPUT_BYTES} bytes (4 MiB): "${sanitizeText(filePath)}"`);
+      }
+      chunks.push(Buffer.from(chunkBuf.subarray(0, n)));
+    }
+    const buf = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, total);
+    return { source: decodeUtf8Strict(buf, filePath), label: filePath };
+  } finally {
+    try {
+      fs.closeSync(fd);
+    } catch {
+      // ignore close error
+    }
   }
-  if (stat.size > MAX_INPUT_BYTES) {
-    throw new CliError(`Input file exceeds ${MAX_INPUT_BYTES} bytes (4 MiB): "${sanitizeText(filePath)}"`);
-  }
-  const buf = fs.readFileSync(filePath);
-  return { source: decodeUtf8Strict(buf, filePath), label: filePath };
 }
 
 async function readStdinStrict() {

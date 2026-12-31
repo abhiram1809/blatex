@@ -9,6 +9,7 @@
 //!   - ret == 0: runtime trap (inspect `blood_last_trap_code()` and `blood_last_trap_msg()`)
 
 use std::fmt;
+use std::marker::PhantomData;
 
 #[cfg(feature = "blood")]
 use std::ffi::{CStr, c_char};
@@ -77,7 +78,7 @@ pub struct BloodProbeReport {
 }
 
 #[cfg(feature = "blood")]
-struct BloodThreadGuard;
+struct BloodThreadGuard(PhantomData<*const ()>);
 
 #[cfg(feature = "blood")]
 impl BloodThreadGuard {
@@ -87,7 +88,7 @@ impl BloodThreadGuard {
         if rc != 0 {
             return Err(BloodError::ThreadInit(rc));
         }
-        Ok(Self)
+        Ok(Self(PhantomData))
     }
 }
 
@@ -102,6 +103,7 @@ impl Drop for BloodThreadGuard {
 pub struct BloodRenderer {
     #[cfg(feature = "blood")]
     _thread: BloodThreadGuard,
+    _not_send_sync: PhantomData<*const ()>,
     dst: Vec<u8>,
     resize_count: u64,
 }
@@ -116,6 +118,7 @@ impl BloodRenderer {
             let _thread = BloodThreadGuard::enter()?;
             Ok(Self {
                 _thread,
+                _not_send_sync: PhantomData,
                 dst: vec![0u8; initial_cap.max(4096)],
                 resize_count: 0,
             })
@@ -336,5 +339,43 @@ fn preview(s: &str, max_bytes: usize) -> String {
             end -= 1;
         }
         format!("{}...", &s[..end])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    trait FallbackSend {
+        const IS_SEND: bool = false;
+    }
+    struct CheckSend<T: ?Sized>(PhantomData<T>);
+    impl<T: ?Sized> FallbackSend for CheckSend<T> {}
+    #[allow(dead_code)]
+    impl<T: Send + ?Sized> CheckSend<T> {
+        const IS_SEND: bool = true;
+    }
+
+    trait FallbackSync {
+        const IS_SYNC: bool = false;
+    }
+    struct CheckSync<T: ?Sized>(PhantomData<T>);
+    impl<T: ?Sized> FallbackSync for CheckSync<T> {}
+    #[allow(dead_code)]
+    impl<T: Sync + ?Sized> CheckSync<T> {
+        const IS_SYNC: bool = true;
+    }
+
+    #[test]
+    fn blood_renderer_is_not_send_or_sync() {
+        assert!(CheckSend::<u32>::IS_SEND);
+        assert!(CheckSync::<u32>::IS_SYNC);
+        assert!(!CheckSend::<BloodRenderer>::IS_SEND);
+        assert!(!CheckSync::<BloodRenderer>::IS_SYNC);
+        #[cfg(feature = "blood")]
+        {
+            assert!(!CheckSend::<BloodThreadGuard>::IS_SEND);
+            assert!(!CheckSync::<BloodThreadGuard>::IS_SYNC);
+        }
     }
 }

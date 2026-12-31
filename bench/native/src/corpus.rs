@@ -22,6 +22,9 @@ pub struct Article {
     pub inline: usize,
     pub display: usize,
     pub equations: usize,
+    pub include_title: Option<bool>,
+    pub title: String,
+    pub author: String,
     pub titles: Vec<String>,
     pub leads: Vec<String>,
     pub source: String,
@@ -121,7 +124,7 @@ impl<'a> Cursor<'a> {
             .pos
             .checked_add(len)
             .ok_or_else(|| "payload length overflow".to_string())?;
-        if end + 1 > self.data.len() {
+        if end >= self.data.len() {
             return Err(format!(
                 "truncated payload at byte {} (needed {len} bytes + LF)",
                 self.pos
@@ -206,7 +209,13 @@ pub fn parse_corpus(bytes: &[u8]) -> Result<Corpus, String> {
         ));
     }
 
-    let mut articles = Vec::with_capacity(article_count);
+    let remaining = bytes.len().saturating_sub(cur.pos);
+    if article_count > remaining {
+        return Err(format!(
+            "header declared articles={article_count}, exceeding remaining {remaining} bytes"
+        ));
+    }
+    let mut articles = Vec::with_capacity(article_count.min(remaining / 16).min(1024));
     for i in 0..article_count {
         let line = cur.read_line()?;
         let cols: Vec<&str> = line.split('\t').collect();
@@ -224,7 +233,13 @@ pub fn parse_corpus(bytes: &[u8]) -> Result<Corpus, String> {
         let leads_len = parse_usize(cols[9], "leads_len")?;
         let source_len = parse_usize(cols[10], "source_len")?;
 
-        let mut titles = Vec::with_capacity(titles_len);
+        let rem_titles = bytes.len().saturating_sub(cur.pos);
+        if titles_len > rem_titles {
+            return Err(format!(
+                "article {name}: titles_len={titles_len} exceeds remaining {rem_titles} bytes"
+            ));
+        }
+        let mut titles = Vec::with_capacity(titles_len.min(rem_titles / 4).min(1024));
         for _ in 0..titles_len {
             let tl = cur.read_line()?;
             let tlen = tl
@@ -233,7 +248,14 @@ pub fn parse_corpus(bytes: &[u8]) -> Result<Corpus, String> {
             let n = parse_usize(tlen, "title len")?;
             titles.push(cur.read_payload(n)?);
         }
-        let mut leads = Vec::with_capacity(leads_len);
+
+        let rem_leads = bytes.len().saturating_sub(cur.pos);
+        if leads_len > rem_leads {
+            return Err(format!(
+                "article {name}: leads_len={leads_len} exceeds remaining {rem_leads} bytes"
+            ));
+        }
+        let mut leads = Vec::with_capacity(leads_len.min(rem_leads / 4).min(1024));
         for _ in 0..leads_len {
             let ll = cur.read_line()?;
             let llen = ll
@@ -242,7 +264,32 @@ pub fn parse_corpus(bytes: &[u8]) -> Result<Corpus, String> {
             let n = parse_usize(llen, "lead len")?;
             leads.push(cur.read_payload(n)?);
         }
-        let sl = cur.read_line()?;
+
+        let mut include_title = None;
+        let mut doc_title = String::new();
+        let mut doc_author = String::new();
+        let sl = loop {
+            let next_line = cur.read_line()?;
+            if let Some(flag) = next_line.strip_prefix("IT\t") {
+                include_title = match flag {
+                    "0" => Some(false),
+                    "1" => Some(true),
+                    other => {
+                        return Err(format!(
+                            "article {name}: invalid IT flag {other:?}"
+                        ));
+                    }
+                };
+            } else if let Some(dt_len) = next_line.strip_prefix("DT\t") {
+                let n = parse_usize(dt_len, "document title len")?;
+                doc_title = cur.read_payload(n)?;
+            } else if let Some(da_len) = next_line.strip_prefix("DA\t") {
+                let n = parse_usize(da_len, "document author len")?;
+                doc_author = cur.read_payload(n)?;
+            } else {
+                break next_line;
+            }
+        };
         let slen_str = sl
             .strip_prefix("S\t")
             .ok_or_else(|| format!("expected S record in article {name}, got {sl:?}"))?;
@@ -261,6 +308,9 @@ pub fn parse_corpus(bytes: &[u8]) -> Result<Corpus, String> {
             inline,
             display,
             equations,
+            include_title,
+            title: doc_title,
+            author: doc_author,
             titles,
             leads,
             source,
@@ -420,5 +470,24 @@ mod tests {
         assert_eq!(c.variable_formulas.len(), 1);
         assert_eq!(c.variable_formulas[0].tex, tex);
         assert!(c.variable_formulas[0].display);
+    }
+
+    #[test]
+    fn rejects_overflow_payload_and_huge_counts_without_panicking() {
+        let header = format!(
+            "BLATEX_CORPUS_V1\tseed=1\tvariable_count=0\tformulas=1\tarticles=0\n\
+             F\tf1\tsimple\t0\t{}\n",
+            usize::MAX
+        );
+        assert!(parse_corpus(header.as_bytes()).is_err());
+
+        let exact_max = "BLATEX_CORPUS_V1\tseed=1\tvariable_count=0\tformulas=1\tarticles=0\nF\tf1\tsimple\t0\t";
+        let pos_after_len = exact_max.len() + usize::MAX.to_string().len() + 1;
+        let len_for_max = usize::MAX - pos_after_len;
+        let crafted = format!("{exact_max}{len_for_max}\n");
+        assert!(parse_corpus(crafted.as_bytes()).is_err());
+
+        let huge_articles = "BLATEX_CORPUS_V1\tseed=1\tvariable_count=0\tformulas=0\tarticles=999999999999\nEND\n";
+        assert!(parse_corpus(huge_articles.as_bytes()).is_err());
     }
 }

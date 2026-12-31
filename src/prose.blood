@@ -23,17 +23,29 @@ priv fn equation(s: str, mut d: Document, mut out: std.bytes.Bytes, close: str, 
     if end - start > MAX_FORMULA { fail ParseError { offset: start, message: "Equation exceeds 64 KiB" } }
     let first = if include_env > 0 { include_env - 1 } else { start }
     let last = if include_env > 0 { d.pos } else { end }
-    let raw: view str = s[first..last]
-    let automatic = numbered && !raw.contains("\\tag")
+    let raw_str = s[first..last].clone()
+    let tagged = if numbered {
+        if has_control(raw_str, "tag") { true }
+        else if d.defs.len() > 0 || has_control(raw_str, "newcommand") || has_control(raw_str, "renewcommand") {
+            let expanded = math.tex.expand_macros(raw_str, d.defs) catch {
+                math.tex.ParseError { offset, kind } => fail ParseError {
+                    offset: first + clamp_utf8_offset(raw_str, offset),
+                    message: "Macro expansion failed ($kind)",
+                }
+            }
+            has_control(expanded, "tag")
+        } else { false }
+    } else { false }
+    let automatic = numbered && !tagged
     if automatic {
         d.equation += 1
         let n = d.equation
         d.target = Target { id: "eq-$n", number: "$n" }
         out.push_str("<div class=\"display numbered\" id=\"eq-$n\">")
     } else if display { out.push_str(r#"<div class="display">"#) }
-    if numbered && raw.contains("\\label") {
+    if numbered && has_control(raw_str, "label") {
         if !automatic { fail ParseError { offset: start, message: "Labels on custom tags are unsupported" } }
-        let body = std.text.with_capacity(raw.len())
+        let body = std.text.with_capacity(raw_str.len())
         let i = first
         let prev = first
         while i < last {
@@ -51,7 +63,7 @@ priv fn equation(s: str, mut d: Document, mut out: std.bytes.Bytes, close: str, 
         }
         body.push(s[prev..last])
         formula(body, display, first, d.defs, mut out)?
-    } else { formula(raw.to_owned(), display, first, d.defs, mut out)? }
+    } else { formula(raw_str, display, first, d.defs, mut out)? }
     if automatic {
         out.push_str(r#"<span class="eqnum">("#)
         out.push_u64(d.equation)

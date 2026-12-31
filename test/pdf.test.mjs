@@ -134,6 +134,32 @@ describe('lib/typography and lib/pdf pure helpers', () => {
       '<!doctype html><html><head><style>@font-face { font-family: "STIX Two Math"; src: url("data:font/woff2;base64,AA==") format("woff2"); }</style></head><body></body></html>';
     assert.equal(hasEmbeddedMathFont(manual), true);
     assert.equal(embedMathFont(manual), manual);
+
+    // BUG-06: prose/body/verbatim text must not trigger false positives in hasEmbeddedMathFont.
+    const bodyMarker =
+      '<!doctype html><html><head><title>T</title></head><body><p>data-blatex-font="stix-two-math"</p></body></html>';
+    assert.equal(hasEmbeddedMathFont(bodyMarker), false);
+    const texVerbatimFont = renderDocument(
+      '\\documentclass{article}\\begin{document}\\begin{verbatim}@font-face { font-family: STIX Two Math }\\end{verbatim}\\end{document}',
+    );
+    assert.equal(hasEmbeddedMathFont(texVerbatimFont), false);
+
+    // SEC-02: linear-time scanning (no O(N^2) ReDoS) on repeated unclosed tokens.
+    const t0 = performance.now();
+    assert.equal(hasEmbeddedMathFont('@font-face {'.repeat(8000) + 'a'.repeat(8000)), false);
+    assert.equal(
+      hasEmbeddedMathFont('<style>' + '@font-face {'.repeat(8000) + 'a'.repeat(8000) + '</style>'),
+      false,
+    );
+    prepareHtmlForPdf('<!doctype html><html><body>' + '<style>'.repeat(8000) + '</body></html>', {
+      embedFont: false,
+    });
+    prepareHtmlForPdf(
+      '<!doctype html><html><head><style>' + '@top-left{'.repeat(8000) + '</style></head><body>x</body></html>',
+      { embedFont: false },
+    );
+    const elapsedMs = performance.now() - t0;
+    assert.ok(elapsedMs < 250, `linear HTML/CSS scanners took too long (${elapsedMs.toFixed(1)} ms)`);
   });
 
   test('assertRenderedHtml accepts valid HTML and rejects raw TeX source', () => {
@@ -232,6 +258,36 @@ describe('lib/typography and lib/pdf pure helpers', () => {
     assert.match(printBlock, /size:\s*Letter;/);
     assert.match(printBlock, /margin:\s*1in 0\.5in 1in 0\.5in;/);
     assert.match(printBlock, /@bottom-center\s*\{\s*content:\s*none;\s*\}/);
+
+    // SEC-06: HTML comments, <script>, and missing </head> must not misplace CSP/style or trigger quirks mode
+    const commentedHead =
+      '<!doctype html><!-- <head> --><html><head><title>T</title></head><body><p>Hi</p></body></html>';
+    const safeCommented = prepareHtmlForPdf(commentedHead);
+    assert.ok(
+      safeCommented.indexOf('Content-Security-Policy') > safeCommented.indexOf('<!-- <head> -->'),
+      'CSP meta must be inserted into real <head>, not inside preceding HTML comment',
+    );
+
+    const noHeadClose = '<!doctype html><head><title>T</title><body><p>Hi</p></body></html>';
+    const safeNoClose = prepareHtmlForPdf(noHeadClose);
+    assert.ok(
+      safeNoClose.startsWith('<!doctype html>'),
+      'style tag must never be prepended before <!doctype html>',
+    );
+
+    const scriptHeadClose =
+      '<html><head><script>const s = "</head>";</script></head><body><p>Hi</p></body></html>';
+    const safeScript = embedMathFont(scriptHeadClose);
+    assert.ok(
+      safeScript.indexOf('data-blatex-font="stix-two-math"') > safeScript.indexOf('</script>'),
+      'embedded font style must not be spliced inside <script> string literal',
+    );
+
+    // SEC-04 & SEC-01: DEFAULT_LAUNCH_ARGS must not override Playwright --disable-features
+    // and chromiumSandbox must default to enabled unless BLATEX_NO_SANDBOX=1.
+    const pdfSrc = fs.readFileSync(path.join(ROOT, 'lib', 'pdf.mjs'), 'utf8');
+    assert.doesNotMatch(pdfSrc, /--disable-features=/);
+    assert.match(pdfSrc, /launchOptions\.chromiumSandbox\s*=\s*process\.env\.BLATEX_NO_SANDBOX\s*!==\s*'1'/);
   });
 
   test('findBrowserExecutable throws for nonexistent explicit path and avoids hard-coded revision paths', () => {
@@ -441,5 +497,23 @@ describe('lib/pdf real browser integration', { skip: !browserPath && 'No local C
       () => temp.renderHtmlToPdf('<!doctype html><html><head></head><body>ok</body></html>'),
       (err) => err instanceof PdfError && err.code === 'RENDERER_CLOSED',
     );
+  });
+
+  test('warm renderer recovers and relaunches after unexpected browser disconnect (BUG-01)', async () => {
+    const temp = createPdfRenderer({ executablePath: browserPath });
+    try {
+      const firstBrowser = await temp.ensureLaunched();
+      assert.equal(temp.browserInfo().connected, true);
+      await firstBrowser.close();
+      assert.equal(temp.browserInfo().connected, false);
+
+      const pdf = await temp.renderHtmlToPdf(
+        '<!doctype html><html><head><title>Recover</title></head><body><p>Recovered</p></body></html>',
+      );
+      assert.ok(isPdfBuffer(pdf));
+      assert.equal(temp.browserInfo().connected, true);
+    } finally {
+      await temp.close();
+    }
   });
 });

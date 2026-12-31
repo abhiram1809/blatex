@@ -204,3 +204,29 @@ test "malformed inputs error cleanly with utf8 byte offsets" {
     for _i in 0..70 { deep.push(r#"\end{center}"#) }
     let _ = expect_err(deep)
 }
+
+test "tag detection ignores comments and escaped line breaks and handles macro tags" {
+    let comment_tag = render_doc("\\begin{equation}\nx = 1 \\label{eq:c} % \\tag{9}\n\\end{equation}\nSee \\eqref{eq:c}.")?
+    assert comment_tag.contains(r#"<div class="display numbered" id="eq-1">"#)
+    assert comment_tag.contains(r#"<span class="eqnum">(1)</span>"#)
+    assert comment_tag.contains(r##"<a href="#eq-1">(1)</a>"##)
+
+    let escaped_tag = render_doc(r#"\begin{align}a &= b \label{eq:e}\\tag\end{align}"#)?
+    assert escaped_tag.contains(r#"<div class="display numbered" id="eq-1">"#)
+    assert escaped_tag.contains(r#"<span class="eqnum">(1)</span>"#)
+
+    let macro_tag = render_doc(r#"\newcommand{\T}{\tag{99}}\begin{equation}x\T\end{equation}"#)?
+    assert macro_tag.contains("<mtext>(99)</mtext>")
+    assert !macro_tag.contains(r#"class="eqnum""#)
+    assert !macro_tag.contains(r#"class="display numbered""#)
+
+    let _ = expect_err(r#"\newcommand{\T}{\tag{99}}\begin{equation}x\T\label{bad}\end{equation}"#)
+}
+
+test "macro expanded errors stay bounded to input length" {
+    let src = std.text.with_capacity(256)
+    src.push(r#"\newcommand{\x}{a+a+a+a+a+a+a+a+a+a+a+a+a+a+a+a+a+a+a+a}"#)
+    src.push(r#"$\x\x\x\bogus$"#)
+    let err = expect_err(src)
+    assert err.offset <= src.len()
+}

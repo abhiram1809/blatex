@@ -127,6 +127,9 @@ function main() {
     );
     for (const t of e.titles) pushFramed('T\t', t);
     for (const l of e.leads) pushFramed('L\t', l);
+    pushStr(`IT\t${opts.includeTitle ? 1 : 0}\n`);
+    if (e.title) pushFramed('DT\t', e.title);
+    if (e.author) pushFramed('DA\t', e.author);
     pushStr(`S\t${srcBuf.length}\n`);
     chunks.push(srcBuf);
     pushStr('\n');

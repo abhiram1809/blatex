@@ -36,7 +36,7 @@ export interface PdfRendererOptions extends PdfRenderOptions {
   renderDocument?: (source: string) => string;
   /** Launch browser headless (default: true). */
   headless?: boolean;
-  /** Control Chromium sandbox flag explicitly. */
+  /** Enable Chromium OS sandbox (default: true unless BLATEX_NO_SANDBOX=1). */
   chromiumSandbox?: boolean;
 }
 

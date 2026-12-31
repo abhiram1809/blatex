@@ -55,6 +55,31 @@ priv fn control(s: str, mut pos: u64) -> view str {
     s[start..pos]
 }
 
+/// Token-aware check for a specific control word, skipping `%` comments and
+/// escaped backslashes (`\\`).
+priv fn has_control(s: str, name: str) -> bool {
+    let i: u64 = 0
+    while i < s.len() {
+        let c = s.byte(i)
+        if c == '%' { skip_comment(s, mut i); continue }
+        if c == '\\' {
+            if control(s, mut i) == name { return true }
+            continue
+        }
+        i += 1
+    }
+    false
+}
+
+/// Clamp a byte offset into `s` and snap backward to a valid UTF-8 boundary.
+priv fn clamp_utf8_offset(s: str, offset: u64) -> u64 {
+    let pos = if offset > s.len() { s.len() } else { offset }
+    while pos > 0 && pos < s.len() && (s.byte(pos) & 0xc0) == 0x80 {
+        pos -= 1
+    }
+    pos
+}
+
 /// Verbatim group contents, preserving nested groups and escaped delimiters.
 /// Callers decide whether to interpret the contents as text, math or metadata.
 priv fn read_group(s: str, mut pos: u64, base: u64, open: u8) -> view str fails { ParseError } {

@@ -305,17 +305,24 @@ const state = {
   lastValidRendered: false,
   lastError: null,
   renderSeq: 0,
+  modeSwitchSeq: 0,
   debounceTimer: null,
   toastTimer: null,
   articleCache: null,
+  articleFetchPromise: null,
   articleDraftInitialized: false,
+  articleUserEdited: false,
   stixFontCssPromise: null,
   engineKind: 'initializing',
   worker: null,
+  workerFailures: 0,
+  workerDisabled: false,
   workerMsgId: 0,
   workerPending: new Map(),
   fallbackEnginePromise: null,
   benchRunning: false,
+  benchWorker: null,
+  benchWorkerReject: null,
   benchMsgId: null,
   benchResult: null,
   benchContext: null,
@@ -519,7 +526,7 @@ function arrayBufferToBase64(buffer) {
   return btoa(chunks.join(''));
 }
 
-// Cached same-origin fetch of STIX Two Math + OFL license for sandboxed iframe previews
+// Cached same-origin fetch of STIX Two Math + OFL license CSS for sandboxed iframe previews
 // and self-contained article HTML downloads. Never mutates state.lastOutput or raw stats.
 function getEmbeddedStixFontCss() {
   if (!state.stixFontCssPromise) {
@@ -533,31 +540,45 @@ function getEmbeddedStixFontCss() {
         const safeLicense = (licenseText || 'STIX Two Math — SIL Open Font License 1.1')
           .replace(/\*\//g, '* /')
           .trim();
-        return `<style>\n/*\n${safeLicense}\n*/\n@font-face{font-family:"STIX Two Math";font-style:normal;font-weight:400;src:url("data:font/woff2;base64,${b64}") format("woff2");}\n</style>`;
+        return `/*\n${safeLicense}\n*/\n@font-face{font-family:"STIX Two Math";font-style:normal;font-weight:400;src:url("data:font/woff2;base64,${b64}") format("woff2");}`;
       })
       .catch(() => '');
   }
   return state.stixFontCssPromise;
 }
 
-function injectHeadSnippets(html, snippet) {
-  if (!snippet) return html;
-  const headRegex = /<head(?:\s[^>]*)?>/i;
-  if (headRegex.test(html)) {
-    return html.replace(headRegex, (match) => `${match}${snippet}`);
+function injectHeadNodes(html, { metaCsp = '', fontCss = '' } = {}) {
+  if (!metaCsp && !fontCss) return html;
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  let head = doc.head;
+  if (!head) {
+    head = doc.createElement('head');
+    doc.documentElement.insertBefore(head, doc.documentElement.firstChild);
   }
-  return `<!doctype html><html><head><meta charset="utf-8">${snippet}</head><body>${html}</body></html>`;
+  if (fontCss) {
+    const styleEl = doc.createElement('style');
+    styleEl.setAttribute('data-blatex-font', 'stix-two-math');
+    styleEl.textContent = fontCss;
+    head.insertBefore(styleEl, head.firstChild);
+  }
+  if (metaCsp) {
+    const metaEl = doc.createElement('meta');
+    metaEl.setAttribute('http-equiv', 'Content-Security-Policy');
+    metaEl.setAttribute('content', metaCsp);
+    head.insertBefore(metaEl, head.firstChild);
+  }
+  return `<!doctype html>\n${doc.documentElement.outerHTML}`;
 }
 
 // Defensive inner CSP + self-contained STIX Two Math injected only into the sandboxed
 // iframe preview copy. state.lastOutput remains untouched for Output tab and Copy.
 function buildPreviewSrcdoc(html, embeddedFontCss = '') {
   const metaCsp =
-    '<meta http-equiv="Content-Security-Policy" content="' +
-    "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none';" +
-    '">';
-  return injectHeadSnippets(html, `${metaCsp}${embeddedFontCss}`);
+    "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none';";
+  return injectHeadNodes(html, { metaCsp, fontCss: embeddedFontCss });
 }
+
+const MAX_WORKER_FAILURES = 2;
 
 function rejectPendingWorker(reason) {
   for (const [, entry] of state.workerPending) {
@@ -567,7 +588,7 @@ function rejectPendingWorker(reason) {
 }
 
 function createRenderWorker() {
-  if (typeof Worker !== 'function') {
+  if (typeof Worker !== 'function' || state.workerDisabled) {
     return null;
   }
   try {
@@ -575,12 +596,7 @@ function createRenderWorker() {
     worker.addEventListener('message', (event) => {
       const msg = event.data;
       if (!msg || typeof msg !== 'object') return;
-      if (msg.type === 'bench-progress') {
-        if (state.benchRunning && msg.id === state.benchMsgId) {
-          updateBenchProgress(msg.step, msg.totalSteps, msg.label);
-        }
-        return;
-      }
+      state.workerFailures = 0;
       const pending = state.workerPending.get(msg.id);
       if (!pending) return;
       state.workerPending.delete(msg.id);
@@ -589,16 +605,22 @@ function createRenderWorker() {
     worker.addEventListener('error', () => {
       if (state.worker === worker) {
         state.worker = null;
+        state.workerFailures += 1;
+        if (state.workerFailures >= MAX_WORKER_FAILURES) {
+          state.workerDisabled = true;
+        }
         rejectPendingWorker('Web Worker stopped unexpectedly.');
       }
     });
     return worker;
   } catch {
+    state.workerDisabled = true;
     return null;
   }
 }
 
 function ensureWorker() {
+  if (state.workerDisabled) return null;
   if (!state.worker) {
     state.worker = createRenderWorker();
   }
@@ -613,7 +635,12 @@ function postToWorker(payload) {
   const id = ++state.workerMsgId;
   return new Promise((resolve, reject) => {
     state.workerPending.set(id, { resolve, reject });
-    worker.postMessage({ ...payload, id });
+    try {
+      worker.postMessage({ ...payload, id });
+    } catch (err) {
+      state.workerPending.delete(id);
+      reject(err);
+    }
   });
 }
 
@@ -1028,6 +1055,8 @@ async function performRender({ immediate = false } = {}) {
 }
 
 async function setMode(nextMode, { loadDraft = true, badge = null } = {}) {
+  const seq = ++state.modeSwitchSeq;
+
   if (state.mode !== nextMode) {
     state.drafts[state.mode] = els.texInput.value;
     state.mode = nextMode;
@@ -1045,18 +1074,31 @@ async function setMode(nextMode, { loadDraft = true, badge = null } = {}) {
 
   if (loadDraft) {
     if (nextMode === 'article' && !state.articleDraftInitialized && !state.drafts.article) {
-      state.articleDraftInitialized = true;
       els.activeExampleBadge.textContent = 'Loading article.tex…';
+      if (!state.articleFetchPromise) {
+        state.articleFetchPromise = fetchExampleArticle().finally(() => {
+          state.articleFetchPromise = null;
+        });
+      }
       try {
-        state.drafts.article = await fetchExampleArticle();
-        if (state.mode !== 'article') return;
+        const fetched = await state.articleFetchPromise;
+        if (!state.articleUserEdited && !state.drafts.article) {
+          state.drafts.article = fetched;
+        }
+        state.articleDraftInitialized = true;
+        if (state.mode !== 'article' || seq !== state.modeSwitchSeq) return;
         badge = badge || 'article.tex';
       } catch {
-        state.drafts.article = COMPACT_ARTICLE_TEX;
+        if (!state.articleUserEdited && !state.drafts.article) {
+          state.drafts.article = COMPACT_ARTICLE_TEX;
+        }
+        state.articleDraftInitialized = true;
+        if (state.mode !== 'article' || seq !== state.modeSwitchSeq) return;
         badge = badge || 'Compact Quadratic Note';
       }
     }
 
+    if (state.mode !== nextMode || seq !== state.modeSwitchSeq) return;
     els.texInput.value = state.drafts[nextMode] || '';
     if (badge) {
       els.activeExampleBadge.textContent = badge;
@@ -1440,8 +1482,76 @@ function renderBenchmarkResults(data, { suppressInputScoped = false } = {}) {
   els.benchResults.replaceChildren(frag);
 }
 
+function runBenchmarkInDedicatedWorker(payload) {
+  if (typeof Worker !== 'function') {
+    return Promise.reject(new Error('Web Worker is unavailable in this browser.'));
+  }
+  const id = ++state.workerMsgId;
+  state.benchMsgId = id;
+  let worker;
+  try {
+    worker = new Worker('/worker.js', { type: 'module' });
+  } catch (err) {
+    return Promise.reject(err);
+  }
+  state.benchWorker = worker;
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const cleanup = () => {
+      if (state.benchWorker === worker) {
+        state.benchWorker = null;
+      }
+      if (state.benchWorkerReject === abort) {
+        state.benchWorkerReject = null;
+      }
+      try {
+        worker.terminate();
+      } catch {
+        // ignore termination error
+      }
+    };
+    const abort = (reason) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error(reason));
+    };
+    state.benchWorkerReject = abort;
+
+    worker.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'bench-progress') {
+        if (state.benchRunning && msg.id === id) {
+          updateBenchProgress(msg.step, msg.totalSteps, msg.label);
+        }
+        return;
+      }
+      if (msg.id !== id || settled) return;
+      settled = true;
+      cleanup();
+      resolve(msg);
+    });
+    worker.addEventListener('error', () => {
+      abort('Benchmark Web Worker stopped unexpectedly.');
+    });
+
+    try {
+      worker.postMessage({ ...payload, id });
+    } catch (err) {
+      if (!settled) {
+        settled = true;
+        cleanup();
+        reject(err);
+      }
+    }
+  });
+}
+
 async function runBenchmark() {
   if (state.benchRunning) return;
+  setBenchRunning(true);
   setView('benchmark');
   setMobilePane('preview');
 
@@ -1449,52 +1559,49 @@ async function runBenchmark() {
   els.benchError.textContent = '';
   els.benchStaleNotice.hidden = true;
   els.benchStaleNotice.textContent = '';
-
-  const profileKey = els.benchProfile.value === 'quick' ? 'quick' : 'standard';
-  const profile = BENCH_PROFILES[profileKey];
-
-  const snapshotTex = els.texInput.value;
-  const snapshotMode = state.mode;
-  let articleTex = '';
-  let articleName = 'example/article.tex';
-  if (snapshotMode === 'article' && snapshotTex.trim()) {
-    articleTex = snapshotTex;
-    articleName = els.activeExampleBadge.textContent || 'Current article';
-  } else {
-    try {
-      articleTex = await fetchExampleArticle();
-    } catch {
-      articleTex = '';
-    }
-  }
-
-  state.benchContext = { mode: snapshotMode, tex: snapshotTex, articleTex };
-  state.benchInputChangedDuringRun = false;
-
-  setBenchRunning(true);
   updateBenchProgress(0, 1, 'Preparing Web Worker…');
 
-  if (!ensureWorker()) {
-    setBenchRunning(false);
-    els.benchError.textContent = 'Web Worker is unavailable in this browser; cannot run the isolated benchmark.';
-    els.benchError.hidden = false;
-    return;
-  }
-
-  const msgPromise = postToWorker({
-    type: 'benchmark',
-    tex: snapshotTex,
-    mode: snapshotMode,
-    articleTex,
-    articleName,
-    rounds: profile.rounds,
-    warmupMs: profile.warmupMs,
-    targetMs: profile.targetMs,
-  });
-  state.benchMsgId = state.workerMsgId;
-
   try {
-    const res = await msgPromise;
+    const profileKey = els.benchProfile.value === 'quick' ? 'quick' : 'standard';
+    const profile = BENCH_PROFILES[profileKey];
+
+    const snapshotTex = els.texInput.value;
+    const snapshotMode = state.mode;
+    let articleTex = '';
+    let articleName = 'example/article.tex';
+    if (snapshotMode === 'article' && snapshotTex.trim()) {
+      articleTex = snapshotTex;
+      articleName = els.activeExampleBadge.textContent || 'Current article';
+    } else {
+      try {
+        articleTex = await fetchExampleArticle();
+      } catch {
+        articleTex = '';
+      }
+    }
+
+    if (!state.benchRunning) return;
+
+    state.benchContext = { mode: snapshotMode, tex: snapshotTex, articleTex };
+    state.benchInputChangedDuringRun = false;
+
+    if (typeof Worker !== 'function') {
+      els.benchError.textContent = 'Web Worker is unavailable in this browser; cannot run the isolated benchmark.';
+      els.benchError.hidden = false;
+      return;
+    }
+
+    const res = await runBenchmarkInDedicatedWorker({
+      type: 'benchmark',
+      tex: snapshotTex,
+      mode: snapshotMode,
+      articleTex,
+      articleName,
+      rounds: profile.rounds,
+      warmupMs: profile.warmupMs,
+      targetMs: profile.targetMs,
+    });
+
     if (!state.benchRunning) return;
     if (res && res.ok && res.result) {
       const suppress = state.benchInputChangedDuringRun || !doesBenchmarkMatchCurrentInput(res.result);
@@ -1520,13 +1627,13 @@ function cancelBenchmark() {
   state.benchContext = null;
   state.benchInputChangedDuringRun = false;
   setBenchRunning(false);
-  if (state.worker) {
-    state.worker.terminate();
-    state.worker = null;
-    rejectPendingWorker('Benchmark cancelled.');
+  if (state.benchWorkerReject) {
+    state.benchWorkerReject('Benchmark cancelled.');
+  } else if (state.benchWorker) {
+    state.benchWorker.terminate();
+    state.benchWorker = null;
   }
   showToast('Benchmark cancelled');
-  ensureWorker();
 }
 
 async function copyBenchmarkJson() {
@@ -1619,14 +1726,10 @@ async function loadExample(exampleId) {
     const tex = ex.loadUrl ? await fetchExampleArticle() : ex.tex;
     if (ex.mode === 'article') {
       state.articleDraftInitialized = true;
+      state.articleUserEdited = true;
     }
     state.drafts[ex.mode] = tex;
-    els.texInput.value = tex;
-    els.activeExampleBadge.textContent = ex.label;
-    await setMode(ex.mode, { loadDraft: false, badge: ex.label });
-    updateInputStats();
-    updateCursorPosition();
-    updateLineGutter(null);
+    await setMode(ex.mode, { loadDraft: true, badge: ex.label });
     setView('rendered');
     setMobilePane('preview');
   } catch (err) {
@@ -1666,7 +1769,7 @@ async function downloadOutput() {
   let content = state.lastOutput;
   if (isArticle) {
     const embeddedFontCss = await getEmbeddedStixFontCss();
-    content = injectHeadSnippets(content, embeddedFontCss);
+    content = injectHeadNodes(content, { fontCss: embeddedFontCss });
   }
 
   const blob = new Blob([content], { type: mime });
@@ -1855,6 +1958,9 @@ function bindEvents() {
   });
 
   els.texInput.addEventListener('input', () => {
+    if (state.mode === 'article') {
+      state.articleUserEdited = true;
+    }
     updateInputStats();
     updateCursorPosition();
     updateLineGutter(null);

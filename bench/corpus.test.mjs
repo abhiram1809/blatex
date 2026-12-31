@@ -6,6 +6,7 @@ import {
   FORMULAS, CATEGORIES, generateVariableFormulas, generateArticle, articleToLatex,
   articleToHtml, articleStats, articleExpectations, ARTICLE_PRESETS, buildWorkloads,
 } from './corpus.mjs';
+import { assertBalancedTags, assertMathOutput, decodeEntities } from './validate.mjs';
 
 test('formulas are unique and categorised', () => {
   assert.equal(new Set(FORMULAS.map((f) => f.id)).size, FORMULAS.length);
@@ -84,4 +85,28 @@ test('includeTitle: false genuinely removes title/author/maketitle macros and bo
   assert.ok(!body.includes('class="author"'));
   assert.ok(!body.includes(art.author));
   assert.ok(!body.includes(art.title));
+});
+
+test('validate.mjs handles entity decoding, multi-root rejection, and quote-aware attributes', () => {
+  assert.equal(decodeEntities('&#x26;lt;'), '&lt;');
+  assert.equal(decodeEntities('&#38;amp;'), '&amp;');
+  assert.equal(decodeEntities('&#x110000;'), '&#x110000;');
+
+  assert.throws(() => assertBalancedTags('<math><mi>x</mi></math><broken', 'test'));
+  assert.throws(() =>
+    assertMathOutput(
+      '<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math><math><mi>y</mi></math>',
+      { tex: 'x', display: false, kind: 'blood' },
+    ),
+  );
+  assert.throws(() =>
+    assertMathOutput(
+      '<math xmlns="http://www.w3.org/1998/Math/MathML" data-note=\' display="block"\'><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>',
+      { tex: 'x', display: true, kind: 'blood' },
+    ),
+  );
+  assertMathOutput(
+    '<math xmlns="http://www.w3.org/1998/Math/MathML" title="a>b" display="block"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>',
+    { tex: 'x', display: true, kind: 'blood' },
+  );
 });

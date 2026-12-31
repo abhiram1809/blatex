@@ -5,9 +5,14 @@
   "type": "module",
   "exports": {
     ".": {
-      "types": "./index.d.ts",
-      "browser": "./browser.mjs",
-      "default": "./index.mjs"
+      "browser": {
+        "types": "./browser.d.mts",
+        "default": "./browser.mjs"
+      },
+      "default": {
+        "types": "./index.d.ts",
+        "default": "./index.mjs"
+      }
     },
     "./browser": {
       "types": "./browser.d.mts",

@@ -2,16 +2,19 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { performance } from 'node:perf_hooks';
-import { renderToString, renderDocument } from '../index.mjs';
+import { Worker } from 'node:worker_threads';
 
 const EXAMPLE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(EXAMPLE_DIR, '..');
+const RENDER_WORKER_URL = new URL('./render-worker.mjs', import.meta.url);
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 4173;
 const MAX_BODY_BYTES = 256 * 1024;
 const MAX_URL_LENGTH = 2048;
+const MAX_RENDER_WORKERS = 2;
+const MAX_RENDER_QUEUE = 8;
+const RENDER_TIMEOUT_MS = 5_000;
 
 const ALLOWED_LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 
@@ -323,7 +326,135 @@ function utf8OffsetToPosition(source, byteOffset) {
   };
 }
 
-function handleRender(res, bodyBuffer) {
+class RenderQueueSaturatedError extends Error {
+  constructor() {
+    super('Render queue is saturated; please retry shortly.');
+    this.name = 'RenderQueueSaturatedError';
+  }
+}
+
+class RenderTimeoutError extends Error {
+  constructor() {
+    super(`Render exceeded ${RENDER_TIMEOUT_MS}ms timeout.`);
+    this.name = 'RenderTimeoutError';
+  }
+}
+
+function createRenderPool({
+  maxWorkers = MAX_RENDER_WORKERS,
+  maxQueue = MAX_RENDER_QUEUE,
+  timeoutMs = RENDER_TIMEOUT_MS,
+} = {}) {
+  const idle = [];
+  const allWorkers = new Set();
+  const queue = [];
+  let activeCount = 0;
+  let nextJobId = 0;
+  let closed = false;
+
+  function spawnWorker() {
+    const worker = new Worker(RENDER_WORKER_URL);
+    worker.unref();
+    allWorkers.add(worker);
+    worker.once('exit', () => {
+      allWorkers.delete(worker);
+      const idx = idle.indexOf(worker);
+      if (idx !== -1) idle.splice(idx, 1);
+    });
+    return worker;
+  }
+
+  function runOnWorker(worker, job) {
+    activeCount += 1;
+    worker.ref();
+    let settled = false;
+
+    const cleanup = () => {
+      worker.off('message', onMessage);
+      worker.off('error', onError);
+      worker.off('exit', onExit);
+      clearTimeout(timer);
+    };
+
+    const finish = (fn, value, healthy) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      activeCount -= 1;
+      if (healthy && !closed) {
+        worker.unref();
+        idle.push(worker);
+      } else {
+        worker.terminate().catch(() => {});
+      }
+      fn(value);
+      drain();
+    };
+
+    const onMessage = (msg) => {
+      if (!msg || msg.id !== job.id) return;
+      finish(job.resolve, msg, true);
+    };
+
+    const onError = (err) => {
+      finish(job.reject, err, false);
+    };
+
+    const onExit = (code) => {
+      finish(job.reject, new Error(`Render worker exited unexpectedly (code ${code}).`), false);
+    };
+
+    const timer = setTimeout(() => {
+      finish(job.reject, new RenderTimeoutError(), false);
+    }, timeoutMs);
+    timer.unref();
+
+    worker.on('message', onMessage);
+    worker.on('error', onError);
+    worker.on('exit', onExit);
+    worker.postMessage({ id: job.id, tex: job.tex, mode: job.mode });
+  }
+
+  function drain() {
+    if (closed) return;
+    while (queue.length > 0 && activeCount < maxWorkers) {
+      const worker = idle.pop() || spawnWorker();
+      const job = queue.shift();
+      runOnWorker(worker, job);
+    }
+  }
+
+  function render(tex, mode) {
+    if (closed) {
+      return Promise.reject(new Error('Server is shutting down.'));
+    }
+    if (activeCount >= maxWorkers && queue.length >= maxQueue) {
+      return Promise.reject(new RenderQueueSaturatedError());
+    }
+    const id = ++nextJobId;
+    return new Promise((resolve, reject) => {
+      queue.push({ id, tex, mode, resolve, reject });
+      drain();
+    });
+  }
+
+  function close() {
+    closed = true;
+    while (queue.length > 0) {
+      const job = queue.shift();
+      job.reject(new Error('Server is shutting down.'));
+    }
+    for (const worker of allWorkers) {
+      worker.terminate().catch(() => {});
+    }
+    allWorkers.clear();
+    idle.length = 0;
+  }
+
+  return { render, close };
+}
+
+async function handleRender(res, bodyBuffer, renderPool) {
   let payload;
   try {
     payload = JSON.parse(bodyBuffer.toString('utf8'));
@@ -350,23 +481,28 @@ function handleRender(res, bodyBuffer) {
     return;
   }
 
-  const start = performance.now();
-  let output;
+  let result;
   try {
-    if (mode === 'article') {
-      output = renderDocument(tex);
-    } else {
-      output = renderToString(tex, { displayMode: mode === 'display' });
-    }
+    result = await renderPool.render(tex, mode);
   } catch (err) {
-    const durationMs = performance.now() - start;
-    const message = err && typeof err.message === 'string' && err.message.length > 0
-      ? err.message
-      : 'Render failed.';
-    const hasOffset = err && typeof err.offset === 'number' && Number.isFinite(err.offset) && err.offset >= 0;
+    if (err instanceof RenderQueueSaturatedError) {
+      sendTextError(res, 503, err.message, { 'Retry-After': '1' });
+      return;
+    }
+    if (err instanceof RenderTimeoutError) {
+      sendTextError(res, 504, err.message);
+      return;
+    }
+    sendTextError(res, 500, 'Render worker failed.');
+    return;
+  }
 
-    if (hasOffset) {
-      const byteOffset = Math.floor(err.offset);
+  const durationMs = result.durationMs;
+  if (!result.ok) {
+    const message = result.error?.message || 'Render failed.';
+    const offset = result.error?.offset;
+    if (typeof offset === 'number' && Number.isFinite(offset) && offset >= 0) {
+      const byteOffset = Math.floor(offset);
       const pos = utf8OffsetToPosition(tex, byteOffset);
       sendJson(res, 422, {
         ok: false,
@@ -395,7 +531,7 @@ function handleRender(res, bodyBuffer) {
     return;
   }
 
-  const durationMs = performance.now() - start;
+  const output = result.output;
   if (typeof output !== 'string') {
     sendJson(res, 500, {
       ok: false,
@@ -463,6 +599,7 @@ async function serveStatic(req, res, entry) {
 }
 
 export function createPlaygroundServer() {
+  const renderPool = createRenderPool();
   const server = http.createServer(async (req, res) => {
     try {
       const addr = server.address();
@@ -539,7 +676,7 @@ export function createPlaygroundServer() {
           return;
         }
 
-        handleRender(res, bodyBuffer);
+        await handleRender(res, bodyBuffer, renderPool);
         return;
       }
 
@@ -567,6 +704,7 @@ export function createPlaygroundServer() {
   server.requestTimeout = 15_000;
   server.keepAliveTimeout = 5_000;
   server.maxHeadersCount = 64;
+  server.on('close', () => renderPool.close());
 
   return server;
 }

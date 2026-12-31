@@ -32,11 +32,19 @@ priv fn formula(s: str, display: bool, base: u64, defs: [math.tex.Macro], mut ou
         r#"<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow>"#
     })
     let p = Math { base, display }
-    if defs.len() > 0 || s.contains("newcommand") {
+    if defs.len() > 0 || has_control(s, "newcommand") || has_control(s, "renewcommand") {
         let expanded = math.tex.expand_macros(s, defs) catch {
-            math.tex.ParseError { offset, kind } => fail ParseError { offset: base + offset, message: "Macro expansion failed ($kind)" }
+            math.tex.ParseError { offset, kind } => fail ParseError {
+                offset: base + clamp_utf8_offset(s, offset),
+                message: "Macro expansion failed ($kind)",
+            }
         }
-        let _ = row(expanded, mut p, mut out, .Whole)?
+        let _ = row(expanded, mut p, mut out, .Whole) catch {
+            ParseError { offset, message } => {
+                let rel = if offset >= base { offset - base } else { 0 }
+                fail ParseError { offset: base + clamp_utf8_offset(s, rel), message }
+            }
+        }
     } else {
         let _ = row(s, mut p, mut out, .Whole)?
     }

@@ -6,8 +6,10 @@ import { createHash } from 'node:crypto';
 
 export const MATHML_NS = 'http://www.w3.org/1998/Math/MathML';
 
-const VOID = new Set(['br', 'hr', 'img', 'input', 'meta', 'link', 'wbr']);
-const TAG_RE = /<(\/?)([A-Za-z][\w:.-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g;
+const VOID = new Set([
+  'br', 'hr', 'img', 'input', 'meta', 'link', 'wbr',
+  'area', 'base', 'col', 'embed', 'param', 'source', 'track',
+]);
 
 const INVISIBLE_ENTITIES = new Map([
   ['ApplyFunction', '\u2061'],
@@ -16,22 +18,158 @@ const INVISIBLE_ENTITIES = new Map([
   ['InvisiblePlus', '\u2064'],
 ]);
 
+function findTagEnd(s, start) {
+  let quote = 0;
+  for (let i = start; i < s.length; i++) {
+    const ch = s.charCodeAt(i);
+    if (quote !== 0) {
+      if (ch === quote) quote = 0;
+    } else if (ch === 0x22 || ch === 0x27) {
+      quote = ch;
+    } else if (ch === 0x3e) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function skipRawElement(s, afterOpen, tagLower) {
+  let pos = afterOpen;
+  while (pos < s.length) {
+    const idx = s.indexOf('</', pos);
+    if (idx === -1) return s.length;
+    const candStart = idx + 2;
+    const candEnd = candStart + tagLower.length;
+    if (candEnd <= s.length && s.slice(candStart, candEnd).toLowerCase() === tagLower) {
+      let k = candEnd;
+      while (k < s.length && /\s/.test(s[k])) k++;
+      if (k < s.length && s.charCodeAt(k) === 0x3e) {
+        return k + 1;
+      }
+    }
+    pos = idx + 2;
+  }
+  return s.length;
+}
+
+function parseStartTagAttrs(tag) {
+  const attrs = new Map();
+  if (!tag.startsWith('<') || !tag.endsWith('>')) return attrs;
+  let i = 1;
+  const end = tag.endsWith('/>') ? tag.length - 2 : tag.length - 1;
+  while (i < end && !/\s/.test(tag[i])) i++;
+  while (i < end) {
+    while (i < end && /\s/.test(tag[i])) i++;
+    if (i >= end) break;
+    const nameStart = i;
+    while (i < end && !/\s/.test(tag[i]) && tag[i] !== '=') i++;
+    const name = tag.slice(nameStart, i).toLowerCase();
+    while (i < end && /\s/.test(tag[i])) i++;
+    let value = '';
+    if (i < end && tag[i] === '=') {
+      i++;
+      while (i < end && /\s/.test(tag[i])) i++;
+      if (i < end && (tag[i] === '"' || tag[i] === "'")) {
+        const q = tag[i++];
+        const vStart = i;
+        while (i < end && tag[i] !== q) i++;
+        value = tag.slice(vStart, i);
+        if (i < end) i++;
+      } else {
+        const vStart = i;
+        while (i < end && !/\s/.test(tag[i])) i++;
+        value = tag.slice(vStart, i);
+      }
+    }
+    if (name) attrs.set(name, value);
+  }
+  return attrs;
+}
+
 /** Throws if tags are not properly nested/balanced. Returns the number of tags. */
-export function assertBalancedTags(s, label = 'output') {
+export function assertBalancedTags(
+  s,
+  label = 'output',
+  { allowHtmlVoid = true, singleRoot = false } = {},
+) {
   const stack = [];
   let count = 0;
-  TAG_RE.lastIndex = 0;
-  let m;
-  while ((m = TAG_RE.exec(s)) !== null) {
-    const [, close, name, , selfClose] = m;
+  let rootCount = 0;
+  let i = 0;
+
+  while (i < s.length) {
+    const lt = s.indexOf('<', i);
+    if (lt === -1) break;
+    i = lt;
+
+    if (s.startsWith('<!--', i)) {
+      const end = s.indexOf('-->', i + 4);
+      if (end === -1) throw new Error(`${label}: unclosed HTML comment at offset ${i}`);
+      i = end + 3;
+      continue;
+    }
+    if (s.startsWith('<![CDATA[', i)) {
+      const end = s.indexOf(']]>', i + 9);
+      if (end === -1) throw new Error(`${label}: unclosed CDATA section at offset ${i}`);
+      i = end + 3;
+      continue;
+    }
+    if (s.startsWith('<!', i)) {
+      const end = s.indexOf('>', i + 2);
+      if (end === -1) throw new Error(`${label}: unclosed declaration at offset ${i}`);
+      i = end + 1;
+      continue;
+    }
+    if (s.startsWith('<?', i)) {
+      const end = s.indexOf('?>', i + 2);
+      if (end === -1) throw new Error(`${label}: unclosed processing instruction at offset ${i}`);
+      i = end + 2;
+      continue;
+    }
+
+    const tagStart = i;
+    i++;
+    const isClose = i < s.length && s.charCodeAt(i) === 0x2f;
+    if (isClose) i++;
+
+    const nameStart = i;
+    if (i < s.length && /[A-Za-z]/.test(s[i])) {
+      i++;
+      while (i < s.length && /[\w:.-]/.test(s[i])) i++;
+    }
+    if (i === nameStart) {
+      throw new Error(`${label}: invalid '<' at offset ${tagStart}`);
+    }
+    const name = s.slice(nameStart, i);
+
+    const endIdx = findTagEnd(s, i);
+    if (endIdx === -1) {
+      throw new Error(`${label}: unclosed tag <${name}> starting at offset ${tagStart}`);
+    }
+    const selfClose = !isClose && endIdx > nameStart && s.charCodeAt(endIdx - 1) === 0x2f;
+    i = endIdx + 1;
     count++;
-    if (selfClose || VOID.has(name.toLowerCase())) continue;
-    if (!close) {
+
+    if (!isClose && stack.length === 0) {
+      rootCount++;
+      if (singleRoot && rootCount > 1) {
+        throw new Error(`${label}: multiple root elements detected near offset ${tagStart}`);
+      }
+    }
+
+    if (selfClose || (allowHtmlVoid && VOID.has(name.toLowerCase()))) continue;
+    if (!isClose) {
+      const lower = name.toLowerCase();
+      if (allowHtmlVoid && (lower === 'script' || lower === 'style')) {
+        i = skipRawElement(s, i, lower);
+        count++;
+        continue;
+      }
       stack.push(name);
     } else {
       const top = stack.pop();
       if (top !== name) {
-        throw new Error(`${label}: mismatched tag </${name}> (expected </${top}>) near offset ${m.index}`);
+        throw new Error(`${label}: mismatched tag </${name}> (expected </${top}>) near offset ${tagStart}`);
       }
     }
   }
@@ -41,20 +179,51 @@ export function assertBalancedTags(s, label = 'output') {
 }
 
 function firstMathTag(s) {
-  const m = /<math(\s[^>]*)?>/.exec(s);
-  return m ? m[0] : null;
+  let i = 0;
+  while (i < s.length) {
+    const lt = s.indexOf('<', i);
+    if (lt === -1) return null;
+    i = lt;
+    if (s.startsWith('<!--', i)) {
+      const end = s.indexOf('-->', i + 4);
+      if (end === -1) return null;
+      i = end + 3;
+      continue;
+    }
+    if (s.startsWith('<math', i)) {
+      const next = s[i + 5];
+      if (next === '>' || next === '/' || (next !== undefined && /\s/.test(next))) {
+        const endIdx = findTagEnd(s, i + 5);
+        if (endIdx === -1) return null;
+        return s.slice(i, endIdx + 1);
+      }
+    }
+    i++;
+  }
+  return null;
 }
 
 export function decodeEntities(s) {
-  return s
-    .replace(/&(ApplyFunction|InvisibleTimes|InvisibleComma|InvisiblePlus);/g, (_, name) => INVISIBLE_ENTITIES.get(name))
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&amp;/g, '&');
+  return s.replace(
+    /&(?:(ApplyFunction|InvisibleTimes|InvisibleComma|InvisiblePlus)|#[xX]([0-9a-fA-F]+)|#(\d+)|(lt|gt|quot|apos|amp));/g,
+    (match, inv, hex, dec, named) => {
+      if (inv) return INVISIBLE_ENTITIES.get(inv);
+      if (hex !== undefined) {
+        const cp = parseInt(hex, 16);
+        return cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : match;
+      }
+      if (dec !== undefined) {
+        const cp = parseInt(dec, 10);
+        return cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : match;
+      }
+      if (named === 'lt') return '<';
+      if (named === 'gt') return '>';
+      if (named === 'quot') return '"';
+      if (named === 'apos') return "'";
+      if (named === 'amp') return '&';
+      return match;
+    },
+  );
 }
 
 /**
@@ -112,14 +281,19 @@ export function assertMathOutput(out, { tex, display, kind, requireNamespace = t
   if (/<merror[\s>]/.test(out) || /class="katex-error"/.test(out) || /class="math-core-error"/.test(out)) {
     throw new Error(`${label}: output contains an error node`);
   }
-  assertBalancedTags(out, label);
+  assertBalancedTags(out, label, {
+    allowHtmlVoid: kind !== 'blood' && kind !== 'rust-wasm',
+    singleRoot: kind === 'blood' || kind === 'rust-wasm',
+  });
   const tag = firstMathTag(out);
   if (!tag) throw new Error(`${label}: no <math> start tag`);
+  const attrs = parseStartTagAttrs(tag);
   if (requireNamespace) {
-    const nsOk = new RegExp(`\\sxmlns\\s*=\\s*"${MATHML_NS.replace(/\./g, '\\.')}"`).test(tag);
-    if (!nsOk) throw new Error(`${label}: <math> lacks xmlns="${MATHML_NS}": ${tag}`);
+    if (attrs.get('xmlns') !== MATHML_NS) {
+      throw new Error(`${label}: <math> lacks xmlns="${MATHML_NS}": ${tag}`);
+    }
   }
-  const isBlock = /\sdisplay\s*=\s*"block"/.test(tag);
+  const isBlock = attrs.get('display') === 'block';
   if (display && !isBlock) throw new Error(`${label}: displayMode:true but <math> lacks display="block": ${tag}`);
   if (!display && isBlock) throw new Error(`${label}: displayMode:false but <math> has display="block"`);
   if (requireAnnotation) {
@@ -196,6 +370,110 @@ function bodyHtml(out) {
     .replace(/<style[\s\S]*?<\/style>/gi, ' ');
 }
 
+function countMathTags(out) {
+  let opens = 0;
+  let closes = 0;
+  let blocks = 0;
+  let i = 0;
+  while (i < out.length) {
+    const lt = out.indexOf('<', i);
+    if (lt === -1) break;
+    i = lt;
+    if (out.startsWith('<!--', i)) {
+      const end = out.indexOf('-->', i + 4);
+      if (end === -1) break;
+      i = end + 3;
+      continue;
+    }
+    if (out.startsWith('<![CDATA[', i)) {
+      const end = out.indexOf(']]>', i + 9);
+      if (end === -1) break;
+      i = end + 3;
+      continue;
+    }
+    if (out.startsWith('<!', i)) {
+      const end = out.indexOf('>', i + 2);
+      if (end === -1) break;
+      i = end + 1;
+      continue;
+    }
+    if (out.startsWith('<?', i)) {
+      const end = out.indexOf('?>', i + 2);
+      if (end === -1) break;
+      i = end + 2;
+      continue;
+    }
+    const isClose = i + 1 < out.length && out.charCodeAt(i + 1) === 0x2f;
+    const nameStart = isClose ? i + 2 : i + 1;
+    let j = nameStart;
+    while (j < out.length && /[\w:.-]/.test(out[j])) j++;
+    if (j === nameStart) {
+      i++;
+      continue;
+    }
+    const name = out.slice(nameStart, j);
+    const endIdx = findTagEnd(out, j);
+    if (endIdx === -1) break;
+    const lower = name.toLowerCase();
+    if (!isClose) {
+      if (lower === 'head' || lower === 'script' || lower === 'style') {
+        i = skipRawElement(out, endIdx + 1, lower);
+        continue;
+      }
+      if (name === 'math') {
+        opens++;
+        const attrs = parseStartTagAttrs(out.slice(i, endIdx + 1));
+        if (attrs.get('display') === 'block') blocks++;
+      }
+    } else if (name === 'math') {
+      closes++;
+    }
+    i = endIdx + 1;
+  }
+  return { opens, closes, blocks };
+}
+
+function stripTagsQuoteAware(html) {
+  let out = '';
+  let i = 0;
+  while (i < html.length) {
+    const lt = html.indexOf('<', i);
+    if (lt === -1) {
+      out += html.slice(i);
+      break;
+    }
+    if (lt > i) out += html.slice(i, lt);
+    if (html.startsWith('<!--', lt)) {
+      const end = html.indexOf('-->', lt + 4);
+      if (end === -1) break;
+      out += ' ';
+      i = end + 3;
+      continue;
+    }
+    if (html.startsWith('<![CDATA[', lt)) {
+      const end = html.indexOf(']]>', lt + 9);
+      if (end === -1) break;
+      out += html.slice(lt + 9, end);
+      i = end + 3;
+      continue;
+    }
+    const isClose = lt + 1 < html.length && html.charCodeAt(lt + 1) === 0x2f;
+    const nameStart = isClose ? lt + 2 : lt + 1;
+    let j = nameStart;
+    while (j < html.length && /[\w:.-]/.test(html[j])) j++;
+    const lower = html.slice(nameStart, j).toLowerCase();
+    const endIdx = findTagEnd(html, j);
+    if (endIdx === -1) break;
+    out += ' ';
+    if (!isClose && (lower === 'head' || lower === 'script' || lower === 'style')) {
+      i = skipRawElement(html, endIdx + 1, lower);
+    } else {
+      i = endIdx + 1;
+    }
+  }
+  return out;
+}
+
 /**
  * Validate a rendered document against its article model expectations
  * (see corpus.articleExpectations).
@@ -214,19 +492,17 @@ export function assertDocumentOutput(out, exp, { kind, strictBlocks = true, sour
       }
     }
   }
-  const maths = (out.match(/<math[\s>]/g) || []).length;
-  const closes = (out.match(/<\/math>/g) || []).length;
+  const { opens: maths, closes, blocks } = countMathTags(out);
   if (maths !== exp.equations || closes !== exp.equations) {
     throw new Error(`${label}: expected ${exp.equations} <math> elements, found ${maths} open / ${closes} close`);
   }
   if (strictBlocks) {
-    const blocks = (out.match(/<math[^>]*\sdisplay\s*=\s*"block"/g) || []).length;
     if (blocks !== exp.display) {
       throw new Error(`${label}: expected ${exp.display} display="block" equations, found ${blocks}`);
     }
   }
   const body = bodyHtml(out);
-  const bodyText = decodeEntities(body.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ');
+  const bodyText = decodeEntities(stripTagsQuoteAware(body)).replace(/\s+/g, ' ');
   if (exp.includeTitle === true && exp.title && exp.author) {
     if (!bodyText.includes(exp.title)) throw new Error(`${label}: document title missing from body: ${JSON.stringify(exp.title)}`);
     if (!bodyText.includes(exp.author)) throw new Error(`${label}: document author missing from body: ${JSON.stringify(exp.author)}`);
@@ -243,7 +519,7 @@ export function assertDocumentOutput(out, exp, { kind, strictBlocks = true, sour
     if (!bodyText.includes(lead)) throw new Error(`${label}: paragraph text missing: ${JSON.stringify(lead)}`);
   }
   // Structural balance (only for documents; HTML void elements are tolerated).
-  assertBalancedTags(out.replace(/<!DOCTYPE[^>]*>/i, '').replace(/<!--[\s\S]*?-->/g, ''), label);
+  assertBalancedTags(out, label, { allowHtmlVoid: true, singleRoot: false });
 }
 
 export function checksum(strings) {

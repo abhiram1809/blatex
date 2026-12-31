@@ -270,6 +270,11 @@ describe('JS macros option and annotation fidelity', () => {
     // Brace breakout injection attempt
     assert.throws(() => renderToString('\\R', { macros: { '\\R': '1} + \\frac{2}{3' } }), TypeError);
     assert.throws(() => renderToString('\\R', { macros: { '\\R': '\\frac{1}{' } }), TypeError);
+    // Trailing odd backslash breakout attempt (SEC-05)
+    assert.throws(() => renderToString('x}', { macros: { '\\a': '1\\' } }), TypeError);
+    assert.throws(() => renderToString('x', { macros: { '\\a': '\\' } }), TypeError);
+    assert.throws(() => renderToString('x', { macros: { '\\a': '\\\\\\' } }), TypeError);
+    assert.ok(renderToString('\\begin{matrix}a\\a b\\end{matrix}', { macros: { '\\a': '\\\\' } }).includes('<mtable'));
     // Unclosed comment in macro body
     assert.throws(() => renderToString('\\R', { macros: { '\\R': 'a%' } }), TypeError);
     // Illegal control / XML characters

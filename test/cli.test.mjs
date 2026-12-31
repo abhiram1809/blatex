@@ -164,6 +164,12 @@ describe('blatex CLI', () => {
     const stdinRes = await runCli(['--inline'], { input: oversizeBuf });
     assert.equal(stdinRes.code, 1);
     assert.match(stdinRes.stderr.toString('utf8'), /4 MiB/);
+
+    if (process.platform !== 'win32' && fs.existsSync('/dev/zero')) {
+      const devZeroRes = await runCli(['--inline', '-f', '/dev/zero']);
+      assert.equal(devZeroRes.code, 1);
+      assert.match(devZeroRes.stderr.toString('utf8'), /not a regular file/i);
+    }
   });
 
   test('reports line/column on parse error, sanitizes control chars, and preserves output file', async () => {
