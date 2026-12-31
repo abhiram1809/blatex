@@ -51,7 +51,7 @@
     "build:native": "sh scripts/build.sh native",
     "check": "sh scripts/build.sh check",
     "test": "node --test test/*.test.mjs",
-    "test:bench": "node --test bench/",
+    "test:bench": "node --test bench/*.test.mjs",
     "bench": "node bench/run.mjs",
     "playground": "node example/playground.mjs",
     "version:check": "node scripts/version.mjs --check",

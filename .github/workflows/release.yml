@@ -69,18 +69,36 @@ jobs:
 
             const execPath = findBrowserExecutable();
             if (!execPath) throw new Error("No Chrome/Chromium executable found in CI");
-            const r = createPdfRenderer({ executablePath: execPath, chromiumSandbox: true, timeoutMs: 15000 });
-            try {
-              await r.renderHtmlToPdf("<!doctype html><html><head><title>probe</title></head><body>ok</body></html>", { embedFont: false });
-            } catch (err) {
-              const detail = `${err?.message ?? ""} ${err?.cause?.message ?? ""}`;
+
+            async function probe(sandbox) {
+              const r = createPdfRenderer({ executablePath: execPath, chromiumSandbox: sandbox, timeoutMs: 45000 });
+              try {
+                await r.renderHtmlToPdf("<!doctype html><html><head><title>probe</title></head><body>ok</body></html>", { embedFont: false });
+              } finally {
+                await r.close();
+              }
+            }
+
+            let lastErr = null;
+            for (let attempt = 1; attempt <= 2; attempt++) {
+              try {
+                await probe(true);
+                lastErr = null;
+                break;
+              } catch (err) {
+                lastErr = err;
+                if (err?.code === "PDF_TIMEOUT" && attempt < 2) continue;
+                break;
+              }
+            }
+            if (lastErr) {
+              const detail = `${lastErr?.message ?? ""} ${lastErr?.cause?.message ?? ""}`;
               if (/sandbox|suid|namespace|apparmor|zygote|clone/i.test(detail)) {
+                await probe(false);
                 fs.appendFileSync(process.env.GITHUB_ENV, "BLATEX_NO_SANDBOX=1\n");
               } else {
-                throw err;
+                throw lastErr;
               }
-            } finally {
-              await r.close();
             }
           '
 
