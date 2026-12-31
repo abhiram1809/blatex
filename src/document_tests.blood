@@ -230,3 +230,62 @@ test "macro expanded errors stay bounded to input length" {
     let err = expect_err(src)
     assert err.offset <= src.len()
 }
+
+test "unused preamble macros do not cap large equations at 16 KiB" {
+    let src = std.text.with_capacity(22000)
+    src.push("\\documentclass{article}\n\\newcommand{\\R}{\\mathbb{R}}\n\\begin{document}\n\\[\n")
+    for _i in 0..9000 { src.push("x+") }
+    src.push("x\n\\]\n\\end{document}\n")
+    let html = render_doc(src)?
+    assert html.contains("<math")
+}
+
+test "infix over restores style and display state in denominator" {
+    let bytes = compile(r#"{\displaystyle\bf a \over \sum_{i=1}^n b_i}"#, 0)?
+    let out = bytes.to_str() ?? fail ParseError { offset: 0, message: "Non-UTF8" }
+    // Denominator should NOT inherit bold font (\bf) or displaystyle (\munderover) from numerator.
+    assert out.contains("<msub><mi>b</mi><mi>i</mi></msub>")
+    assert !out.contains("𝐛")
+    assert !out.contains("<munderover>")
+}
+
+test "tag and label detection ignore unused macros, discarded args, and label keys" {
+    // Unused macro containing \tag must not suppress auto-numbering.
+    let unused_tag = render_doc(r#"\begin{equation}\newcommand{\u}{\tag{9}} x = 1\end{equation}"#)?
+    assert unused_tag.contains(r#"<div class="display numbered" id="eq-1">"#)
+    assert unused_tag.contains(r#"<span class="eqnum">(1)</span>"#)
+
+    // Discarded macro argument containing \tag must not suppress auto-numbering.
+    let drop_tag = render_doc(r#"\newcommand{\drop}[1]{}\begin{equation}\drop{\tag{1}} x = 1\end{equation}"#)?
+    assert drop_tag.contains(r#"<div class="display numbered" id="eq-1">"#)
+
+    // \label{\tag{9}} must not suppress auto-numbering (and registers the label cleanly).
+    let label_tag = render_doc(r#"\begin{equation}x = 1 \label{\tag{9}}\end{equation}"#)?
+    assert label_tag.contains(r#"<div class="display numbered" id="eq-1">"#)
+
+    // \label inside an unused \newcommand on a custom-tagged equation must not fail or be stripped.
+    let macro_label = render_doc(r#"\begin{equation}\newcommand{\u}{\label{notalabel}} x = 1 \tag{7}\end{equation}"#)?
+    assert macro_label.contains("<mtext>(7)</mtext>")
+
+    // \text{\tag{1}} fails in text_run ("Unknown text escape"), not as a custom-tag label error.
+    let text_err = expect_err(r#"\begin{equation}x = 1 \text{\tag{1}}\end{equation}"#)
+    assert text_err.message == "Unknown text escape"
+}
+
+test "label stripping preserves exact ParseError byte offsets" {
+    let src = r#"\begin{equation}a \label{eq:one} + \bogus\end{equation}"#
+    let err = expect_err(src)
+    // \begin{equation} (16) + "a " (2) + "\label{eq:one}" (14) + " + " (3) = 35
+    assert err.offset == 35
+}
+
+test "renewcommand updates in place and does not exhaust 256 macro limit" {
+    let src = std.text.with_capacity(8192)
+    src.push("\\documentclass{article}\n\\newcommand{\\foo}{a}\n")
+    for _i in 0..300 {
+        src.push("\\renewcommand{\\foo}{b}\n")
+    }
+    src.push("\\begin{document}\n$\\foo$\n\\end{document}\n")
+    let html = render_doc(src)?
+    assert html.contains("<mi>b</mi>")
+}

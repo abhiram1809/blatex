@@ -32,7 +32,7 @@ priv fn formula(s: str, display: bool, base: u64, defs: [math.tex.Macro], mut ou
         r#"<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow>"#
     })
     let p = Math { base, display }
-    if defs.len() > 0 || has_control(s, "newcommand") || has_control(s, "renewcommand") {
+    if uses_any_macro(s, defs) || has_control(s, "newcommand") || has_control(s, "renewcommand") {
         let expanded = math.tex.expand_macros(s, defs) catch {
             math.tex.ParseError { offset, kind } => fail ParseError {
                 offset: base + clamp_utf8_offset(s, offset),
@@ -115,6 +115,8 @@ priv fn row(s: str, mut p: Math, mut out: std.bytes.Bytes, scope: Scope) -> Stop
                 infix = true
                 choose = name == "choose"
                 while styles > 0 { out.push_str("</mstyle>"); styles -= 1 }
+                p.display = display
+                p.font = font
                 if choose { insert_tag(mut out, row_start, r#"<mrow><mo>(</mo><mfrac linethickness="0"><mrow>"#) }
                 else if name == "atop" { insert_tag(mut out, row_start, r#"<mfrac linethickness="0"><mrow>"#) }
                 else { insert_tag(mut out, row_start, "<mfrac><mrow>") }

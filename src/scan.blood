@@ -71,6 +71,121 @@ priv fn has_control(s: str, name: str) -> bool {
     false
 }
 
+/// Check whether `s` invokes any macro defined in `defs`, skipping `%` comments.
+priv fn uses_any_macro(s: str, defs: [math.tex.Macro]) -> bool {
+    if defs.len() == 0 { return false }
+    let i: u64 = 0
+    while i < s.len() {
+        let c = s.byte(i)
+        if c == '%' { skip_comment(s, mut i); continue }
+        if c == '\\' {
+            let word = control(s, mut i)
+            for def in defs {
+                if def.name == word { return true }
+            }
+            continue
+        }
+        i += 1
+    }
+    false
+}
+
+priv fn skip_trivia_bounded(s: str, limit: u64, mut pos: u64) {
+    while pos < limit {
+        let c = s.byte(pos)
+        if std.text.is_ascii_space(c) { pos += 1 }
+        else if c == '%' {
+            while pos < limit && s.byte(pos) != '\n' && s.byte(pos) != '\r' { pos += 1 }
+            if pos < limit && s.byte(pos) == '\r' { pos += 1 }
+            if pos < limit && s.byte(pos) == '\n' { pos += 1 }
+        }
+        else { break }
+    }
+}
+
+/// Best-effort skip of one balanced `{...}` or `[...]` group bounded by `limit`.
+priv fn skip_balanced_group(s: str, limit: u64, mut pos: u64, open: u8) {
+    skip_trivia_bounded(s, limit, mut pos)
+    if pos >= limit || s.byte(pos) != open { return }
+    let close: u8 = if open == '{' { '}' } else { ']' }
+    pos += 1
+    let nested: u64 = 0
+    while pos < limit {
+        let c = s.byte(pos)
+        if c == '\\' {
+            let _ = control(s, mut pos)
+            if pos > limit { pos = limit }
+            continue
+        }
+        if c == '%' {
+            while pos < limit && s.byte(pos) != '\n' && s.byte(pos) != '\r' { pos += 1 }
+            if pos < limit && s.byte(pos) == '\r' { pos += 1 }
+            if pos < limit && s.byte(pos) == '\n' { pos += 1 }
+            continue
+        }
+        if c == close && nested == 0 {
+            pos += 1
+            return
+        }
+        if c == '{' { nested += 1 }
+        else if c == '}' && nested > 0 { nested -= 1 }
+        pos += 1
+    }
+}
+
+/// Best-effort skip of `\newcommand`/`\renewcommand` arguments (`{\x}[n]{body}`) bounded by `limit`.
+priv fn skip_macro_def(s: str, limit: u64, mut pos: u64) {
+    skip_trivia_bounded(s, limit, mut pos)
+    if pos < limit && s.byte(pos) == '*' {
+        pos += 1
+        skip_trivia_bounded(s, limit, mut pos)
+    }
+    if pos < limit && s.byte(pos) == '{' {
+        skip_balanced_group(s, limit, mut pos, '{')
+    } else if pos < limit && s.byte(pos) == '\\' {
+        let _ = control(s, mut pos)
+        if pos > limit { pos = limit }
+    }
+    skip_trivia_bounded(s, limit, mut pos)
+    if pos < limit && s.byte(pos) == '[' {
+        skip_balanced_group(s, limit, mut pos, '[')
+    }
+    skip_balanced_group(s, limit, mut pos, '{')
+}
+
+priv fn is_text_group_cmd(word: str) -> bool {
+    word == "text" || word == "textrm" || word == "textbf" || word == "textit"
+        || word == "texttt" || word == "textsf" || word == "textnormal"
+        || word == "mbox" || word == "operatorname"
+}
+
+/// Scope-aware check for a math-level `\tag` command, skipping `%` comments,
+/// escaped backslashes, macro definition bodies, `\label{...}`, and text groups.
+priv fn has_tag_control(s: str) -> bool {
+    let limit = s.len()
+    let i: u64 = 0
+    while i < limit {
+        let c = s.byte(i)
+        if c == '%' { skip_comment(s, mut i); continue }
+        if c == '\\' {
+            let word = control(s, mut i)
+            if word == "tag" { return true }
+            if word == "newcommand" || word == "renewcommand" {
+                skip_macro_def(s, limit, mut i)
+            } else if word == "label" {
+                skip_balanced_group(s, limit, mut i, '{')
+            } else if is_text_group_cmd(word) {
+                skip_trivia_bounded(s, limit, mut i)
+                if word == "operatorname" && i < limit && s.byte(i) == '*' { i += 1 }
+                skip_balanced_group(s, limit, mut i, '{')
+            }
+            continue
+        }
+        i += 1
+    }
+    false
+}
+
 /// Clamp a byte offset into `s` and snap backward to a valid UTF-8 boundary.
 priv fn clamp_utf8_offset(s: str, offset: u64) -> u64 {
     let pos = if offset > s.len() { s.len() } else { offset }

@@ -48,11 +48,23 @@ priv fn define_macro(s: str, mut d: Document, renew: bool) fails { ParseError } 
         arity = count.byte(0) - 48
     }
     let body = read_group(s, mut d.pos, 0, '{')?
-    if d.defs.len() >= 256 { fail ParseError { offset: start, message: "Too many macro definitions" } }
     let found = false
-    for def in d.defs { if def.name == key { found = true; break } }
+    let found_idx: u64 = 0
+    for idx in 0..d.defs.len() {
+        if d.defs[idx].name == key {
+            found = true
+            found_idx = idx
+            break
+        }
+    }
     if found != renew { fail ParseError { offset: start, message: "Missing or duplicate macro definition" } }
-    d.defs.push(math.tex.Macro { name: move key, arity, body: body.to_owned() })
+    if !renew && d.defs.len() >= 256 { fail ParseError { offset: start, message: "Too many macro definitions" } }
+    let entry = math.tex.Macro { name: move key, arity, body: body.to_owned() }
+    if renew {
+        d.defs[found_idx] = move entry
+    } else {
+        d.defs.push(move entry)
+    }
     let _ = math.tex.expand_macros("", d.defs) ?? fail ParseError { offset: start, message: "Invalid macro definition" }
 }
 

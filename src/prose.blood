@@ -14,6 +14,19 @@ priv fn math_end(s: str, start: u64, close: str) -> u64 fails { ParseError } {
     fail ParseError { offset: start, message: "Unclosed math delimiter or equation" }
 }
 
+@derive(Copy)
+priv struct Cut { at: u64, removed: u64 }
+
+priv fn remap_offset(offset: u64, base: u64, cuts: [Cut]) -> u64 {
+    let rel = if offset >= base { offset - base } else { 0 }
+    let shift: u64 = 0
+    for cut in cuts {
+        if rel >= cut.at { shift += cut.removed }
+        else { break }
+    }
+    base + rel + shift
+}
+
 priv fn equation(s: str, mut d: Document, mut out: std.bytes.Bytes, close: str, display: bool, numbered: bool, include_env: u64) fails { ParseError } {
     let start = d.pos
     let end = math_end(s, start, close)?
@@ -24,17 +37,21 @@ priv fn equation(s: str, mut d: Document, mut out: std.bytes.Bytes, close: str, 
     let first = if include_env > 0 { include_env - 1 } else { start }
     let last = if include_env > 0 { d.pos } else { end }
     let raw_str = s[first..last].clone()
+    let needs_expand = uses_any_macro(raw_str, d.defs)
+        || has_control(raw_str, "newcommand")
+        || has_control(raw_str, "renewcommand")
     let tagged = if numbered {
-        if has_control(raw_str, "tag") { true }
-        else if d.defs.len() > 0 || has_control(raw_str, "newcommand") || has_control(raw_str, "renewcommand") {
+        if needs_expand {
             let expanded = math.tex.expand_macros(raw_str, d.defs) catch {
                 math.tex.ParseError { offset, kind } => fail ParseError {
                     offset: first + clamp_utf8_offset(raw_str, offset),
                     message: "Macro expansion failed ($kind)",
                 }
             }
-            has_control(expanded, "tag")
-        } else { false }
+            has_tag_control(expanded)
+        } else {
+            has_tag_control(raw_str)
+        }
     } else { false }
     let automatic = numbered && !tagged
     if automatic {
@@ -44,8 +61,8 @@ priv fn equation(s: str, mut d: Document, mut out: std.bytes.Bytes, close: str, 
         out.push_str("<div class=\"display numbered\" id=\"eq-$n\">")
     } else if display { out.push_str(r#"<div class="display">"#) }
     if numbered && has_control(raw_str, "label") {
-        if !automatic { fail ParseError { offset: start, message: "Labels on custom tags are unsupported" } }
         let body = std.text.with_capacity(raw_str.len())
+        let cuts: Vec<Cut> = []
         let i = first
         let prev = first
         while i < last {
@@ -53,16 +70,33 @@ priv fn equation(s: str, mut d: Document, mut out: std.bytes.Bytes, close: str, 
             if s.byte(i) != '\\' { i += 1; continue }
             let mark = i
             let word = control(s, mut i)
-            if word == "label" {
+            if word == "newcommand" || word == "renewcommand" {
+                skip_macro_def(s, last, mut i)
+            } else if is_text_group_cmd(word) {
+                skip_trivia_bounded(s, last, mut i)
+                if word == "operatorname" && i < last && s.byte(i) == '*' { i += 1 }
+                skip_balanced_group(s, last, mut i, '{')
+            } else if word == "label" {
+                if !automatic { fail ParseError { offset: mark, message: "Labels on custom tags are unsupported" } }
                 let key = read_group(s, mut i, 0, '{')?
                 if i > last { fail ParseError { offset: mark, message: "Unclosed label" } }
                 label(key.to_owned(), mark, mut d)?
                 body.push(s[prev..mark])
+                cuts.push(Cut { at: body.len(), removed: i - mark })
                 prev = i
             }
         }
-        body.push(s[prev..last])
-        formula(body, display, first, d.defs, mut out)?
+        if cuts.len() > 0 {
+            body.push(s[prev..last])
+            formula(body, display, first, d.defs, mut out) catch {
+                ParseError { offset, message } => fail ParseError {
+                    offset: remap_offset(offset, first, cuts),
+                    message,
+                }
+            }
+        } else {
+            formula(raw_str, display, first, d.defs, mut out)?
+        }
     } else { formula(raw_str, display, first, d.defs, mut out)? }
     if automatic {
         out.push_str(r#"<span class="eqnum">("#)
