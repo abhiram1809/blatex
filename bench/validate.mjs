@@ -37,7 +37,7 @@ function skipRawElement(s, afterOpen, tagLower) {
   let pos = afterOpen;
   while (pos < s.length) {
     const idx = s.indexOf('</', pos);
-    if (idx === -1) return s.length;
+    if (idx === -1) return -1;
     const candStart = idx + 2;
     const candEnd = candStart + tagLower.length;
     if (candEnd <= s.length && s.slice(candStart, candEnd).toLowerCase() === tagLower) {
@@ -49,7 +49,67 @@ function skipRawElement(s, afterOpen, tagLower) {
     }
     pos = idx + 2;
   }
-  return s.length;
+  return -1;
+}
+
+function skipHeadElement(s, afterOpen) {
+  let i = afterOpen;
+  while (i < s.length) {
+    const lt = s.indexOf('<', i);
+    if (lt === -1) return -1;
+    i = lt;
+    if (s.startsWith('<!--', i)) {
+      const end = s.indexOf('-->', i + 4);
+      if (end === -1) return -1;
+      i = end + 3;
+      continue;
+    }
+    if (s.startsWith('<![CDATA[', i)) {
+      const end = s.indexOf(']]>', i + 9);
+      if (end === -1) return -1;
+      i = end + 3;
+      continue;
+    }
+    if (s.startsWith('<?', i)) {
+      const end = s.indexOf('?>', i + 2);
+      if (end === -1) return -1;
+      i = end + 2;
+      continue;
+    }
+    if (s.startsWith('<!', i)) {
+      const end = s.indexOf('>', i + 2);
+      if (end === -1) return -1;
+      i = end + 1;
+      continue;
+    }
+    const isClose = i + 1 < s.length && s.charCodeAt(i + 1) === 0x2f;
+    const nameStart = isClose ? i + 2 : i + 1;
+    let j = nameStart;
+    while (j < s.length && /[\w:.-]/.test(s[j])) j++;
+    if (j === nameStart) {
+      i++;
+      continue;
+    }
+    const lower = s.slice(nameStart, j).toLowerCase();
+    const endIdx = findTagEnd(s, j);
+    if (endIdx === -1) return -1;
+    const selfClose = !isClose && endIdx > nameStart && s.charCodeAt(endIdx - 1) === 0x2f;
+    if (isClose && lower === 'head') return endIdx + 1;
+    if (!isClose && !selfClose && (lower === 'script' || lower === 'style')) {
+      const next = skipRawElement(s, endIdx + 1, lower);
+      if (next === -1) return -1;
+      i = next;
+      continue;
+    }
+    i = endIdx + 1;
+  }
+  return -1;
+}
+
+function hasClassToken(tag, token) {
+  const cls = parseStartTagAttrs(tag).get('class');
+  if (!cls) return false;
+  return cls.trim().split(/\s+/).includes(token);
 }
 
 function parseStartTagAttrs(tag) {
@@ -161,7 +221,11 @@ export function assertBalancedTags(
     if (!isClose) {
       const lower = name.toLowerCase();
       if (allowHtmlVoid && (lower === 'script' || lower === 'style')) {
-        i = skipRawElement(s, i, lower);
+        const nextI = skipRawElement(s, i, lower);
+        if (nextI === -1) {
+          throw new Error(`${label}: unclosed raw element <${name}> starting at offset ${tagStart}`);
+        }
+        i = nextI;
         count++;
         continue;
       }
@@ -190,15 +254,39 @@ function firstMathTag(s) {
       i = end + 3;
       continue;
     }
-    if (s.startsWith('<math', i)) {
-      const next = s[i + 5];
-      if (next === '>' || next === '/' || (next !== undefined && /\s/.test(next))) {
-        const endIdx = findTagEnd(s, i + 5);
-        if (endIdx === -1) return null;
-        return s.slice(i, endIdx + 1);
-      }
+    if (s.startsWith('<![CDATA[', i)) {
+      const end = s.indexOf(']]>', i + 9);
+      if (end === -1) return null;
+      i = end + 3;
+      continue;
     }
-    i++;
+    if (s.startsWith('<?', i)) {
+      const end = s.indexOf('?>', i + 2);
+      if (end === -1) return null;
+      i = end + 2;
+      continue;
+    }
+    if (s.startsWith('<!', i)) {
+      const end = s.indexOf('>', i + 2);
+      if (end === -1) return null;
+      i = end + 1;
+      continue;
+    }
+    const isClose = i + 1 < s.length && s.charCodeAt(i + 1) === 0x2f;
+    const nameStart = isClose ? i + 2 : i + 1;
+    let j = nameStart;
+    while (j < s.length && /[\w:.-]/.test(s[j])) j++;
+    if (j === nameStart) {
+      i++;
+      continue;
+    }
+    const name = s.slice(nameStart, j);
+    const endIdx = findTagEnd(s, j);
+    if (endIdx === -1) return null;
+    if (!isClose && name === 'math') {
+      return s.slice(i, endIdx + 1);
+    }
+    i = endIdx + 1;
   }
   return null;
 }
@@ -241,24 +329,234 @@ export function xmlSafeMathML(s) {
 
 /** Extract the first <math ...>...</math> element from a rendered output string. */
 export function extractMathElement(s) {
-  const start = s.indexOf('<math');
-  if (start === -1) return null;
-  const end = s.indexOf('</math>', start);
-  if (end === -1) return null;
-  return s.slice(start, end + 7);
+  let i = 0;
+  let mathStart = -1;
+  let depth = 0;
+  while (i < s.length) {
+    const lt = s.indexOf('<', i);
+    if (lt === -1) return null;
+    i = lt;
+    if (s.startsWith('<!--', i)) {
+      const end = s.indexOf('-->', i + 4);
+      if (end === -1) return null;
+      i = end + 3;
+      continue;
+    }
+    if (s.startsWith('<![CDATA[', i)) {
+      const end = s.indexOf(']]>', i + 9);
+      if (end === -1) return null;
+      i = end + 3;
+      continue;
+    }
+    if (s.startsWith('<?', i)) {
+      const end = s.indexOf('?>', i + 2);
+      if (end === -1) return null;
+      i = end + 2;
+      continue;
+    }
+    if (s.startsWith('<!', i)) {
+      const end = s.indexOf('>', i + 2);
+      if (end === -1) return null;
+      i = end + 1;
+      continue;
+    }
+    const isClose = i + 1 < s.length && s.charCodeAt(i + 1) === 0x2f;
+    const nameStart = isClose ? i + 2 : i + 1;
+    let j = nameStart;
+    while (j < s.length && /[\w:.-]/.test(s[j])) j++;
+    if (j === nameStart) {
+      i++;
+      continue;
+    }
+    const name = s.slice(nameStart, j);
+    const endIdx = findTagEnd(s, j);
+    if (endIdx === -1) return null;
+    const selfClose = !isClose && endIdx > nameStart && s.charCodeAt(endIdx - 1) === 0x2f;
+    if (name === 'math') {
+      if (!isClose) {
+        if (depth === 0) mathStart = i;
+        if (selfClose) {
+          if (depth === 0) return s.slice(mathStart, endIdx + 1);
+        } else {
+          depth++;
+        }
+      } else if (depth > 0) {
+        depth--;
+        if (depth === 0) return s.slice(mathStart, endIdx + 1);
+      }
+    }
+    i = endIdx + 1;
+  }
+  return null;
+}
+
+function findClosingTagStart(s, start, tagName) {
+  let i = start;
+  while (i < s.length) {
+    const lt = s.indexOf('<', i);
+    if (lt === -1) return -1;
+    i = lt;
+    if (s.startsWith('<!--', i)) {
+      const end = s.indexOf('-->', i + 4);
+      if (end === -1) return -1;
+      i = end + 3;
+      continue;
+    }
+    if (s.startsWith('<![CDATA[', i)) {
+      const end = s.indexOf(']]>', i + 9);
+      if (end === -1) return -1;
+      i = end + 3;
+      continue;
+    }
+    if (s.startsWith('<?', i)) {
+      const end = s.indexOf('?>', i + 2);
+      if (end === -1) return -1;
+      i = end + 2;
+      continue;
+    }
+    if (s.startsWith('</', i)) {
+      const candStart = i + 2;
+      const candEnd = candStart + tagName.length;
+      if (candEnd <= s.length && s.slice(candStart, candEnd) === tagName) {
+        let k = candEnd;
+        while (k < s.length && /\s/.test(s[k])) k++;
+        if (k < s.length && s.charCodeAt(k) === 0x3e) return i;
+      }
+    }
+    i++;
+  }
+  return -1;
 }
 
 /** Extract decoded text of <annotation encoding="application/x-tex">...</annotation>. */
 export function extractAnnotation(s) {
   const math = extractMathElement(s);
   if (!math) return null;
-  const m = /<annotation\b([^>]*)>([\s\S]*?)<\/annotation>/.exec(math);
-  if (!m) return null;
-  const encMatch = /\bencoding\s*=\s*"([^"]*)"/.exec(m[1]);
-  return {
-    encoding: encMatch ? encMatch[1] : null,
-    text: decodeEntities(m[2]),
-  };
+  let i = 0;
+  while (i < math.length) {
+    const lt = math.indexOf('<', i);
+    if (lt === -1) return null;
+    i = lt;
+    if (math.startsWith('<!--', i)) {
+      const end = math.indexOf('-->', i + 4);
+      if (end === -1) return null;
+      i = end + 3;
+      continue;
+    }
+    if (math.startsWith('<![CDATA[', i)) {
+      const end = math.indexOf(']]>', i + 9);
+      if (end === -1) return null;
+      i = end + 3;
+      continue;
+    }
+    if (math.startsWith('<?', i)) {
+      const end = math.indexOf('?>', i + 2);
+      if (end === -1) return null;
+      i = end + 2;
+      continue;
+    }
+    if (math.startsWith('<!', i)) {
+      const end = math.indexOf('>', i + 2);
+      if (end === -1) return null;
+      i = end + 1;
+      continue;
+    }
+    const isClose = i + 1 < math.length && math.charCodeAt(i + 1) === 0x2f;
+    const nameStart = isClose ? i + 2 : i + 1;
+    let j = nameStart;
+    while (j < math.length && /[\w:.-]/.test(math[j])) j++;
+    if (j === nameStart) {
+      i++;
+      continue;
+    }
+    const name = math.slice(nameStart, j);
+    const endIdx = findTagEnd(math, j);
+    if (endIdx === -1) return null;
+    const selfClose = !isClose && endIdx > nameStart && math.charCodeAt(endIdx - 1) === 0x2f;
+    if (!isClose && name === 'annotation') {
+      const attrs = parseStartTagAttrs(math.slice(i, endIdx + 1));
+      const encoding = attrs.has('encoding') ? attrs.get('encoding') : null;
+      if (selfClose) return { encoding, text: '' };
+      const closeStart = findClosingTagStart(math, endIdx + 1, 'annotation');
+      if (closeStart === -1) return null;
+      return {
+        encoding,
+        text: decodeEntities(math.slice(endIdx + 1, closeStart)),
+      };
+    }
+    i = endIdx + 1;
+  }
+  return null;
+}
+
+function hasErrorNode(s, { skipHtmlRaw = false } = {}) {
+  let i = 0;
+  while (i < s.length) {
+    const lt = s.indexOf('<', i);
+    if (lt === -1) return false;
+    i = lt;
+    if (s.startsWith('<!--', i)) {
+      const end = s.indexOf('-->', i + 4);
+      if (end === -1) return false;
+      i = end + 3;
+      continue;
+    }
+    if (s.startsWith('<![CDATA[', i)) {
+      const end = s.indexOf(']]>', i + 9);
+      if (end === -1) return false;
+      i = end + 3;
+      continue;
+    }
+    if (s.startsWith('<?', i)) {
+      const end = s.indexOf('?>', i + 2);
+      if (end === -1) return false;
+      i = end + 2;
+      continue;
+    }
+    if (s.startsWith('<!', i)) {
+      const end = s.indexOf('>', i + 2);
+      if (end === -1) return false;
+      i = end + 1;
+      continue;
+    }
+    const isClose = i + 1 < s.length && s.charCodeAt(i + 1) === 0x2f;
+    const nameStart = isClose ? i + 2 : i + 1;
+    let j = nameStart;
+    while (j < s.length && /[\w:.-]/.test(s[j])) j++;
+    if (j === nameStart) {
+      i++;
+      continue;
+    }
+    const name = s.slice(nameStart, j);
+    const lower = name.toLowerCase();
+    const endIdx = findTagEnd(s, j);
+    if (endIdx === -1) return false;
+    const selfClose = !isClose && endIdx > nameStart && s.charCodeAt(endIdx - 1) === 0x2f;
+    const tag = s.slice(i, endIdx + 1);
+    if (!isClose) {
+      if (skipHtmlRaw && !selfClose) {
+        if (lower === 'head') {
+          const next = skipHeadElement(s, endIdx + 1);
+          i = next === -1 ? s.length : next;
+          continue;
+        }
+        if (lower === 'script' || lower === 'style') {
+          const next = skipRawElement(s, endIdx + 1, lower);
+          i = next === -1 ? s.length : next;
+          continue;
+        }
+      }
+      if (
+        name === 'merror' ||
+        hasClassToken(tag, 'katex-error') ||
+        hasClassToken(tag, 'math-core-error')
+      ) {
+        return true;
+      }
+    }
+    i = endIdx + 1;
+  }
+  return false;
 }
 
 /**
@@ -278,7 +576,7 @@ export function assertMathOutput(out, { tex, display, kind, requireNamespace = t
   } else if (!out.includes('<math') || !out.includes('</math>')) {
     throw new Error(`${label}: output has no <math> element`);
   }
-  if (/<merror[\s>]/.test(out) || /class="katex-error"/.test(out) || /class="math-core-error"/.test(out)) {
+  if (hasErrorNode(out, { skipHtmlRaw: false })) {
     throw new Error(`${label}: output contains an error node`);
   }
   assertBalancedTags(out, label, {
@@ -361,13 +659,127 @@ export function mathTextContentWithNotes(s) {
 }
 
 function bodyHtml(out) {
-  const bodyIdx = out.search(/<body[\s>]/i);
-  const start = bodyIdx >= 0 ? bodyIdx : 0;
-  return out
-    .slice(start)
-    .replace(/<head[\s\S]*?<\/head>/gi, ' ')
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ');
+  let i = 0;
+  while (i < out.length) {
+    const lt = out.indexOf('<', i);
+    if (lt === -1) break;
+    i = lt;
+    if (out.startsWith('<!--', i)) {
+      const end = out.indexOf('-->', i + 4);
+      if (end === -1) break;
+      i = end + 3;
+      continue;
+    }
+    if (out.startsWith('<![CDATA[', i)) {
+      const end = out.indexOf(']]>', i + 9);
+      if (end === -1) break;
+      i = end + 3;
+      continue;
+    }
+    if (out.startsWith('<?', i)) {
+      const end = out.indexOf('?>', i + 2);
+      if (end === -1) break;
+      i = end + 2;
+      continue;
+    }
+    if (out.startsWith('<!', i)) {
+      const end = out.indexOf('>', i + 2);
+      if (end === -1) break;
+      i = end + 1;
+      continue;
+    }
+    const isClose = i + 1 < out.length && out.charCodeAt(i + 1) === 0x2f;
+    const nameStart = isClose ? i + 2 : i + 1;
+    let j = nameStart;
+    while (j < out.length && /[\w:.-]/.test(out[j])) j++;
+    if (j === nameStart) {
+      i++;
+      continue;
+    }
+    const lower = out.slice(nameStart, j).toLowerCase();
+    const endIdx = findTagEnd(out, j);
+    if (endIdx === -1) break;
+    const selfClose = !isClose && endIdx > nameStart && out.charCodeAt(endIdx - 1) === 0x2f;
+    if (!isClose && !selfClose) {
+      if (lower === 'head') {
+        const next = skipHeadElement(out, endIdx + 1);
+        i = next === -1 ? out.length : next;
+        continue;
+      }
+      if (lower === 'script' || lower === 'style') {
+        const next = skipRawElement(out, endIdx + 1, lower);
+        i = next === -1 ? out.length : next;
+        continue;
+      }
+    }
+    if (!isClose && lower === 'body') {
+      return out.slice(i);
+    }
+    i = endIdx + 1;
+  }
+  return out;
+}
+
+function findBodyTitleViolation(body) {
+  let i = 0;
+  while (i < body.length) {
+    const lt = body.indexOf('<', i);
+    if (lt === -1) return null;
+    i = lt;
+    if (body.startsWith('<!--', i)) {
+      const end = body.indexOf('-->', i + 4);
+      if (end === -1) return null;
+      i = end + 3;
+      continue;
+    }
+    if (body.startsWith('<![CDATA[', i)) {
+      const end = body.indexOf(']]>', i + 9);
+      if (end === -1) return null;
+      i = end + 3;
+      continue;
+    }
+    if (body.startsWith('<?', i)) {
+      const end = body.indexOf('?>', i + 2);
+      if (end === -1) return null;
+      i = end + 2;
+      continue;
+    }
+    if (body.startsWith('<!', i)) {
+      const end = body.indexOf('>', i + 2);
+      if (end === -1) return null;
+      i = end + 1;
+      continue;
+    }
+    const isClose = i + 1 < body.length && body.charCodeAt(i + 1) === 0x2f;
+    const nameStart = isClose ? i + 2 : i + 1;
+    let j = nameStart;
+    while (j < body.length && /[\w:.-]/.test(body[j])) j++;
+    if (j === nameStart) {
+      i++;
+      continue;
+    }
+    const lower = body.slice(nameStart, j).toLowerCase();
+    const endIdx = findTagEnd(body, j);
+    if (endIdx === -1) return null;
+    const selfClose = !isClose && endIdx > nameStart && body.charCodeAt(endIdx - 1) === 0x2f;
+    const tag = body.slice(i, endIdx + 1);
+    if (!isClose) {
+      if (!selfClose && lower === 'head') {
+        const next = skipHeadElement(body, endIdx + 1);
+        i = next === -1 ? body.length : next;
+        continue;
+      }
+      if (!selfClose && (lower === 'script' || lower === 'style')) {
+        const next = skipRawElement(body, endIdx + 1, lower);
+        i = next === -1 ? body.length : next;
+        continue;
+      }
+      if (lower === 'h1') return '<h1>';
+      if (hasClassToken(tag, 'author')) return 'class="author"';
+    }
+    i = endIdx + 1;
+  }
+  return null;
 }
 
 function countMathTags(out) {
@@ -391,16 +803,16 @@ function countMathTags(out) {
       i = end + 3;
       continue;
     }
-    if (out.startsWith('<!', i)) {
-      const end = out.indexOf('>', i + 2);
-      if (end === -1) break;
-      i = end + 1;
-      continue;
-    }
     if (out.startsWith('<?', i)) {
       const end = out.indexOf('?>', i + 2);
       if (end === -1) break;
       i = end + 2;
+      continue;
+    }
+    if (out.startsWith('<!', i)) {
+      const end = out.indexOf('>', i + 2);
+      if (end === -1) break;
+      i = end + 1;
       continue;
     }
     const isClose = i + 1 < out.length && out.charCodeAt(i + 1) === 0x2f;
@@ -414,16 +826,24 @@ function countMathTags(out) {
     const name = out.slice(nameStart, j);
     const endIdx = findTagEnd(out, j);
     if (endIdx === -1) break;
+    const selfClose = !isClose && endIdx > nameStart && out.charCodeAt(endIdx - 1) === 0x2f;
     const lower = name.toLowerCase();
     if (!isClose) {
-      if (lower === 'head' || lower === 'script' || lower === 'style') {
-        i = skipRawElement(out, endIdx + 1, lower);
+      if (!selfClose && lower === 'head') {
+        const next = skipHeadElement(out, endIdx + 1);
+        i = next === -1 ? out.length : next;
+        continue;
+      }
+      if (!selfClose && (lower === 'script' || lower === 'style')) {
+        const next = skipRawElement(out, endIdx + 1, lower);
+        i = next === -1 ? out.length : next;
         continue;
       }
       if (name === 'math') {
         opens++;
         const attrs = parseStartTagAttrs(out.slice(i, endIdx + 1));
         if (attrs.get('display') === 'block') blocks++;
+        if (selfClose) closes++;
       }
     } else if (name === 'math') {
       closes++;
@@ -457,6 +877,20 @@ function stripTagsQuoteAware(html) {
       i = end + 3;
       continue;
     }
+    if (html.startsWith('<?', lt)) {
+      const end = html.indexOf('?>', lt + 2);
+      if (end === -1) break;
+      out += ' ';
+      i = end + 2;
+      continue;
+    }
+    if (html.startsWith('<!', lt)) {
+      const end = html.indexOf('>', lt + 2);
+      if (end === -1) break;
+      out += ' ';
+      i = end + 1;
+      continue;
+    }
     const isClose = lt + 1 < html.length && html.charCodeAt(lt + 1) === 0x2f;
     const nameStart = isClose ? lt + 2 : lt + 1;
     let j = nameStart;
@@ -464,9 +898,14 @@ function stripTagsQuoteAware(html) {
     const lower = html.slice(nameStart, j).toLowerCase();
     const endIdx = findTagEnd(html, j);
     if (endIdx === -1) break;
+    const selfClose = !isClose && endIdx > nameStart && html.charCodeAt(endIdx - 1) === 0x2f;
     out += ' ';
-    if (!isClose && (lower === 'head' || lower === 'script' || lower === 'style')) {
-      i = skipRawElement(html, endIdx + 1, lower);
+    if (!isClose && !selfClose && lower === 'head') {
+      const next = skipHeadElement(html, endIdx + 1);
+      i = next === -1 ? html.length : next;
+    } else if (!isClose && !selfClose && (lower === 'script' || lower === 'style')) {
+      const next = skipRawElement(html, endIdx + 1, lower);
+      i = next === -1 ? html.length : next;
     } else {
       i = endIdx + 1;
     }
@@ -482,7 +921,7 @@ export function assertDocumentOutput(out, exp, { kind, strictBlocks = true, sour
   const label = `${kind} document`;
   if (typeof out !== 'string') throw new Error(`${label}: expected string, got ${typeof out}`);
   if (out.length === 0) throw new Error(`${label}: empty output`);
-  if (/<merror[\s>]/.test(out) || /class="katex-error"/.test(out) || /class="math-core-error"/.test(out)) {
+  if (hasErrorNode(out, { skipHtmlRaw: true })) {
     throw new Error(`${label}: output contains an error node`);
   }
   if (source !== null && exp.includeTitle === false) {
@@ -503,14 +942,24 @@ export function assertDocumentOutput(out, exp, { kind, strictBlocks = true, sour
   }
   const body = bodyHtml(out);
   const bodyText = decodeEntities(stripTagsQuoteAware(body)).replace(/\s+/g, ' ');
-  if (exp.includeTitle === true && exp.title && exp.author) {
-    if (!bodyText.includes(exp.title)) throw new Error(`${label}: document title missing from body: ${JSON.stringify(exp.title)}`);
-    if (!bodyText.includes(exp.author)) throw new Error(`${label}: document author missing from body: ${JSON.stringify(exp.author)}`);
-  } else if (exp.includeTitle === false && exp.title && exp.author) {
-    if (bodyText.includes(exp.title)) throw new Error(`${label}: --no-title requested but title appears in body: ${JSON.stringify(exp.title)}`);
-    if (bodyText.includes(exp.author)) throw new Error(`${label}: --no-title requested but author appears in body: ${JSON.stringify(exp.author)}`);
-    if (/<h1[\s>]/i.test(body)) throw new Error(`${label}: --no-title requested but body contains <h1>`);
-    if (/class\s*=\s*"author"/i.test(body)) throw new Error(`${label}: --no-title requested but body contains class="author"`);
+  if (exp.includeTitle === true) {
+    if (exp.title && !bodyText.includes(exp.title)) {
+      throw new Error(`${label}: document title missing from body: ${JSON.stringify(exp.title)}`);
+    }
+    if (exp.author && !bodyText.includes(exp.author)) {
+      throw new Error(`${label}: document author missing from body: ${JSON.stringify(exp.author)}`);
+    }
+  } else if (exp.includeTitle === false) {
+    if (exp.title && bodyText.includes(exp.title)) {
+      throw new Error(`${label}: --no-title requested but title appears in body: ${JSON.stringify(exp.title)}`);
+    }
+    if (exp.author && bodyText.includes(exp.author)) {
+      throw new Error(`${label}: --no-title requested but author appears in body: ${JSON.stringify(exp.author)}`);
+    }
+    const violation = findBodyTitleViolation(body);
+    if (violation) {
+      throw new Error(`${label}: --no-title requested but body contains ${violation}`);
+    }
   }
   for (const t of exp.titles) {
     if (!bodyText.includes(t)) throw new Error(`${label}: section title missing: ${JSON.stringify(t)}`);

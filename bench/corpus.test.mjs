@@ -6,7 +6,14 @@ import {
   FORMULAS, CATEGORIES, generateVariableFormulas, generateArticle, articleToLatex,
   articleToHtml, articleStats, articleExpectations, ARTICLE_PRESETS, buildWorkloads,
 } from './corpus.mjs';
-import { assertBalancedTags, assertMathOutput, decodeEntities } from './validate.mjs';
+import {
+  assertBalancedTags,
+  assertDocumentOutput,
+  assertMathOutput,
+  decodeEntities,
+  extractAnnotation,
+  extractMathElement,
+} from './validate.mjs';
 
 test('formulas are unique and categorised', () => {
   assert.equal(new Set(FORMULAS.map((f) => f.id)).size, FORMULAS.length);
@@ -108,5 +115,54 @@ test('validate.mjs handles entity decoding, multi-root rejection, and quote-awar
   assertMathOutput(
     '<math xmlns="http://www.w3.org/1998/Math/MathML" title="a>b" display="block"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>',
     { tex: 'x', display: true, kind: 'blood' },
+  );
+
+  // M7-Med #26/#27 regression tests:
+  // 1. Unclosed <script>/<style> must throw.
+  assert.throws(() => assertBalancedTags('<html><body><script>x</body></html>', 'unclosed'));
+  assert.throws(() => assertBalancedTags('<html><head><style>body{}</head><body></body></html>', 'unclosed'));
+
+  // 2. extractMathElement ignores <mathfoo>, comments, and quoted attributes.
+  assert.equal(
+    extractMathElement('<span title="<math><mi>a</mi></math>"><mathfoo></mathfoo><math><mi>b</mi></math></span>'),
+    '<math><mi>b</mi></math>',
+  );
+
+  // 3. extractAnnotation ignores comments/annotation-xml/data-encoding, handles single quotes and </annotation >.
+  assert.deepEqual(
+    extractAnnotation(
+      '<math><semantics><mi>x</mi><!-- <annotation encoding="bad">y</annotation> --><annotation-xml encoding="MathML-Presentation"><mi>x</mi></annotation-xml><annotation data-encoding="bad" encoding=\'application/x-tex\'>x+1</annotation ></semantics></math>',
+    ),
+    { encoding: 'application/x-tex', text: 'x+1' },
+  );
+
+  // 4. bodyHtml does not corrupt <header>, and --no-title fires even when title/author are empty.
+  const noTitleExp = {
+    equations: 0,
+    display: 0,
+    includeTitle: false,
+    title: '',
+    author: '',
+    titles: ['Sec'],
+    leads: ['Lead text'],
+  };
+  assert.throws(() =>
+    assertDocumentOutput(
+      '<!DOCTYPE html><html><body><p class=\'author\'>A</p><h2>Sec</h2><p>Lead text</p></body></html>',
+      noTitleExp,
+      { kind: 'blood' },
+    ),
+  );
+  assert.throws(() =>
+    assertDocumentOutput(
+      '<!DOCTYPE html><html><body><h1>Title</h1><h2>Sec</h2><p>Lead text</p></body></html>',
+      noTitleExp,
+      { kind: 'blood' },
+    ),
+  );
+  assertDocumentOutput(
+    '<!DOCTYPE html><html><head><script>const s = "</head>";</script></head><body><header><p>Lead text</p></header><!-- <h1>ok</h1> --><h10>ok</h10><h2>Sec</h2></body></html>',
+    noTitleExp,
+    { kind: 'blood' },
   );
 });

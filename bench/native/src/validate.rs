@@ -41,27 +41,91 @@ fn find_tag_end(s: &str, start: usize) -> Option<usize> {
     None
 }
 
-fn skip_raw_element(s: &str, after_open: usize, tag_lower: &str) -> usize {
+fn skip_raw_element(s: &str, after_open: usize, tag_lower: &str) -> Option<usize> {
     let mut pos = after_open;
     let bytes = s.as_bytes();
+    let needle = tag_lower.as_bytes();
     while let Some(rel) = s[pos..].find("</") {
         let close_start = pos + rel;
         let cand_start = close_start + 2;
-        let cand_end = cand_start + tag_lower.len();
-        if cand_end <= bytes.len()
-            && s[cand_start..cand_end].eq_ignore_ascii_case(tag_lower)
-        {
+        let cand_end = cand_start + needle.len();
+        if cand_end <= bytes.len() && bytes[cand_start..cand_end].eq_ignore_ascii_case(needle) {
             let mut k = cand_end;
             while k < bytes.len() && bytes[k].is_ascii_whitespace() {
                 k += 1;
             }
             if k < bytes.len() && bytes[k] == b'>' {
-                return k + 1;
+                return Some(k + 1);
             }
         }
         pos = close_start + 2;
     }
-    bytes.len()
+    None
+}
+
+fn skip_head_element(s: &str, after_open: usize) -> Option<usize> {
+    let bytes = s.as_bytes();
+    let mut i = after_open;
+    while i < bytes.len() {
+        let Some(rel) = s[i..].find('<') else {
+            return None;
+        };
+        i += rel;
+        if bytes[i..].starts_with(b"<!--") {
+            let end = s[i + 4..].find("-->")?;
+            i = i + 4 + end + 3;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<![CDATA[") {
+            let end = s[i + 9..].find("]]>")?;
+            i = i + 9 + end + 3;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<?") {
+            let end = s[i + 2..].find("?>")?;
+            i = i + 2 + end + 2;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<!") {
+            let end = s[i + 2..].find('>')?;
+            i = i + 2 + end + 1;
+            continue;
+        }
+        let is_close = i + 1 < bytes.len() && bytes[i + 1] == b'/';
+        let name_start = if is_close { i + 2 } else { i + 1 };
+        let mut j = name_start;
+        while j < bytes.len()
+            && (bytes[j].is_ascii_alphanumeric() || matches!(bytes[j], b'_' | b':' | b'.' | b'-'))
+        {
+            j += 1;
+        }
+        if j == name_start {
+            i += 1;
+            continue;
+        }
+        let name = &s[name_start..j];
+        let end_idx = find_tag_end(s, j)?;
+        let self_close = !is_close && end_idx > name_start && bytes[end_idx - 1] == b'/';
+        if is_close && name.eq_ignore_ascii_case("head") {
+            return Some(end_idx + 1);
+        }
+        if !is_close
+            && !self_close
+            && (name.eq_ignore_ascii_case("script") || name.eq_ignore_ascii_case("style"))
+        {
+            let lower = name.to_ascii_lowercase();
+            i = skip_raw_element(s, end_idx + 1, &lower)?;
+            continue;
+        }
+        i = end_idx + 1;
+    }
+    None
+}
+
+fn has_class_token(tag: &str, token: &str) -> bool {
+    parse_tag_attr(tag, "class")
+        .map(|cls| cls.split_ascii_whitespace().any(|t| t == token))
+        .unwrap_or(false)
 }
 
 /// Parse an attribute value from a single start tag `<name attr="val" ...>` using
@@ -237,7 +301,12 @@ fn assert_balanced_tags_opts(
                 && (name.eq_ignore_ascii_case("script") || name.eq_ignore_ascii_case("style"))
             {
                 let lower = name.to_ascii_lowercase();
-                i = skip_raw_element(input, i, &lower);
+                let Some(next_i) = skip_raw_element(input, i, &lower) else {
+                    return Err(format!(
+                        "{label}: unclosed raw element <{name}> starting at offset {tag_start}"
+                    ));
+                };
+                i = next_i;
                 count += 1;
                 continue;
             }
@@ -279,14 +348,39 @@ fn first_math_open_tag(s: &str) -> Option<&str> {
             i = i + 4 + end + 3;
             continue;
         }
-        if bytes[i..].starts_with(b"<math") {
-            let after = bytes.get(i + 5).copied()?;
-            if matches!(after, b'>' | b' ' | b'\t' | b'\n' | b'\r' | b'/') {
-                let end = find_tag_end(s, i + 5)?;
-                return Some(&s[i..=end]);
-            }
+        if bytes[i..].starts_with(b"<![CDATA[") {
+            let Some(end) = s[i + 9..].find("]]>") else { break };
+            i = i + 9 + end + 3;
+            continue;
         }
-        i += 1;
+        if bytes[i..].starts_with(b"<?") {
+            let Some(end) = s[i + 2..].find("?>") else { break };
+            i = i + 2 + end + 2;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<!") {
+            let Some(end) = s[i + 2..].find('>') else { break };
+            i = i + 2 + end + 1;
+            continue;
+        }
+        let is_close = i + 1 < bytes.len() && bytes[i + 1] == b'/';
+        let name_start = if is_close { i + 2 } else { i + 1 };
+        let mut j = name_start;
+        while j < bytes.len()
+            && (bytes[j].is_ascii_alphanumeric() || matches!(bytes[j], b'_' | b':' | b'.' | b'-'))
+        {
+            j += 1;
+        }
+        if j == name_start {
+            i += 1;
+            continue;
+        }
+        let name = &s[name_start..j];
+        let Some(end) = find_tag_end(s, j) else { break };
+        if !is_close && name == "math" {
+            return Some(&s[i..=end]);
+        }
+        i = end + 1;
     }
     None
 }
@@ -311,45 +405,252 @@ fn has_mathml_content(s: &str) -> bool {
             i = i + 9 + end + 3;
             continue;
         }
-        if i + 1 < bytes.len() && bytes[i + 1] != b'/' && bytes[i + 1] != b'!' && bytes[i + 1] != b'?' {
-            let name_start = i + 1;
-            let mut j = name_start;
-            while j < bytes.len() && (bytes[j].is_ascii_alphanumeric() || bytes[j] == b'-') {
-                j += 1;
-            }
-            let name = &s[name_start..j];
-            if is_mathml_content_tag(name) {
+        if bytes[i..].starts_with(b"<?") {
+            let Some(end) = s[i + 2..].find("?>") else { break };
+            i = i + 2 + end + 2;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<!") {
+            let Some(end) = s[i + 2..].find('>') else { break };
+            i = i + 2 + end + 1;
+            continue;
+        }
+        let is_close = i + 1 < bytes.len() && bytes[i + 1] == b'/';
+        let name_start = if is_close { i + 2 } else { i + 1 };
+        let mut j = name_start;
+        while j < bytes.len()
+            && (bytes[j].is_ascii_alphanumeric() || matches!(bytes[j], b'_' | b':' | b'.' | b'-'))
+        {
+            j += 1;
+        }
+        if j == name_start {
+            i += 1;
+            continue;
+        }
+        let name = &s[name_start..j];
+        let Some(end) = find_tag_end(s, j) else { break };
+        if !is_close && is_mathml_content_tag(name) {
+            return true;
+        }
+        i = end + 1;
+    }
+    false
+}
+
+fn has_semantics_element(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    let mut i = 0;
+    let mut saw_open = false;
+    while i < bytes.len() {
+        let Some(rel) = s[i..].find('<') else { break };
+        i += rel;
+        if bytes[i..].starts_with(b"<!--") {
+            let Some(end) = s[i + 4..].find("-->") else { break };
+            i = i + 4 + end + 3;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<![CDATA[") {
+            let Some(end) = s[i + 9..].find("]]>") else { break };
+            i = i + 9 + end + 3;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<?") {
+            let Some(end) = s[i + 2..].find("?>") else { break };
+            i = i + 2 + end + 2;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<!") {
+            let Some(end) = s[i + 2..].find('>') else { break };
+            i = i + 2 + end + 1;
+            continue;
+        }
+        let is_close = i + 1 < bytes.len() && bytes[i + 1] == b'/';
+        let name_start = if is_close { i + 2 } else { i + 1 };
+        let mut j = name_start;
+        while j < bytes.len()
+            && (bytes[j].is_ascii_alphanumeric() || matches!(bytes[j], b'_' | b':' | b'.' | b'-'))
+        {
+            j += 1;
+        }
+        if j == name_start {
+            i += 1;
+            continue;
+        }
+        let name = &s[name_start..j];
+        let Some(end) = find_tag_end(s, j) else { break };
+        if name == "semantics" {
+            if !is_close {
+                saw_open = true;
+            } else if saw_open {
                 return true;
             }
-            if let Some(end) = find_tag_end(s, j) {
-                i = end + 1;
-                continue;
+        }
+        i = end + 1;
+    }
+    false
+}
+
+fn has_error_node(s: &str, skip_html_raw: bool) -> bool {
+    let bytes = s.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let Some(rel) = s[i..].find('<') else { break };
+        i += rel;
+        if bytes[i..].starts_with(b"<!--") {
+            let Some(end) = s[i + 4..].find("-->") else { break };
+            i = i + 4 + end + 3;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<![CDATA[") {
+            let Some(end) = s[i + 9..].find("]]>") else { break };
+            i = i + 9 + end + 3;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<?") {
+            let Some(end) = s[i + 2..].find("?>") else { break };
+            i = i + 2 + end + 2;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<!") {
+            let Some(end) = s[i + 2..].find('>') else { break };
+            i = i + 2 + end + 1;
+            continue;
+        }
+        let is_close = i + 1 < bytes.len() && bytes[i + 1] == b'/';
+        let name_start = if is_close { i + 2 } else { i + 1 };
+        let mut j = name_start;
+        while j < bytes.len()
+            && (bytes[j].is_ascii_alphanumeric() || matches!(bytes[j], b'_' | b':' | b'.' | b'-'))
+        {
+            j += 1;
+        }
+        if j == name_start {
+            i += 1;
+            continue;
+        }
+        let name = &s[name_start..j];
+        let Some(end) = find_tag_end(s, j) else { break };
+        let self_close = !is_close && end > name_start && bytes[end - 1] == b'/';
+        let tag = &s[i..=end];
+        if !is_close {
+            if skip_html_raw && !self_close {
+                if name.eq_ignore_ascii_case("head") {
+                    i = skip_head_element(s, end + 1).unwrap_or(bytes.len());
+                    continue;
+                }
+                if name.eq_ignore_ascii_case("script") || name.eq_ignore_ascii_case("style") {
+                    let lower = name.to_ascii_lowercase();
+                    i = skip_raw_element(s, end + 1, &lower).unwrap_or(bytes.len());
+                    continue;
+                }
+            }
+            if name == "merror"
+                || has_class_token(tag, "katex-error")
+                || has_class_token(tag, "math-core-error")
+            {
+                return true;
+            }
+        }
+        i = end + 1;
+    }
+    false
+}
+
+fn find_closing_tag_start(s: &str, start: usize, tag_name: &str) -> Option<usize> {
+    let bytes = s.as_bytes();
+    let needle = tag_name.as_bytes();
+    let mut i = start;
+    while i < bytes.len() {
+        let Some(rel) = s[i..].find('<') else { break };
+        i += rel;
+        if bytes[i..].starts_with(b"<!--") {
+            let end = s[i + 4..].find("-->")?;
+            i = i + 4 + end + 3;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<![CDATA[") {
+            let end = s[i + 9..].find("]]>")?;
+            i = i + 9 + end + 3;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<?") {
+            let end = s[i + 2..].find("?>")?;
+            i = i + 2 + end + 2;
+            continue;
+        }
+        if bytes[i..].starts_with(b"</") {
+            let cand_start = i + 2;
+            let cand_end = cand_start + needle.len();
+            if cand_end <= bytes.len() && &bytes[cand_start..cand_end] == needle {
+                let mut k = cand_end;
+                while k < bytes.len() && bytes[k].is_ascii_whitespace() {
+                    k += 1;
+                }
+                if k < bytes.len() && bytes[k] == b'>' {
+                    return Some(i);
+                }
             }
         }
         i += 1;
     }
-    false
+    None
 }
 
 fn extract_annotation(s: &str) -> Option<(Option<&str>, String)> {
     let bytes = s.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
-        let Some(rel) = s[i..].find("<annotation") else {
+        let Some(rel) = s[i..].find('<') else {
             return None;
         };
-        let start = i + rel;
-        let after = bytes.get(start + 11).copied();
-        if matches!(after, Some(b'>' | b' ' | b'\t' | b'\n' | b'\r')) {
-            let open_end = find_tag_end(s, start + 11)?;
-            let open_tag = &s[start..=open_end];
+        i += rel;
+        if bytes[i..].starts_with(b"<!--") {
+            let end = s[i + 4..].find("-->")?;
+            i = i + 4 + end + 3;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<![CDATA[") {
+            let end = s[i + 9..].find("]]>")?;
+            i = i + 9 + end + 3;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<?") {
+            let end = s[i + 2..].find("?>")?;
+            i = i + 2 + end + 2;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<!") {
+            let end = s[i + 2..].find('>')?;
+            i = i + 2 + end + 1;
+            continue;
+        }
+        let is_close = i + 1 < bytes.len() && bytes[i + 1] == b'/';
+        let name_start = if is_close { i + 2 } else { i + 1 };
+        let mut j = name_start;
+        while j < bytes.len()
+            && (bytes[j].is_ascii_alphanumeric() || matches!(bytes[j], b'_' | b':' | b'.' | b'-'))
+        {
+            j += 1;
+        }
+        if j == name_start {
+            i += 1;
+            continue;
+        }
+        let name = &s[name_start..j];
+        let open_end = find_tag_end(s, j)?;
+        let self_close = !is_close && open_end > name_start && bytes[open_end - 1] == b'/';
+        if !is_close && name == "annotation" {
+            let open_tag = &s[i..=open_end];
             let encoding = parse_tag_attr(open_tag, "encoding");
+            if self_close {
+                return Some((encoding, String::new()));
+            }
             let body_start = open_end + 1;
-            let close_rel = s[body_start..].find("</annotation>")?;
-            let decoded = decode_entities(&s[body_start..body_start + close_rel]);
+            let close_start = find_closing_tag_start(s, body_start, "annotation")?;
+            let decoded = decode_entities(&s[body_start..close_start]);
             return Some((encoding, decoded));
         }
-        i = start + 11;
+        i = open_end + 1;
     }
     None
 }
@@ -393,7 +694,7 @@ pub fn validate_math_output(
             "{label}: output is not a single <math>...</math> element: {head:?}"
         ));
     }
-    if trimmed.contains("<merror") || trimmed.contains("class=\"katex-error\"") {
+    if has_error_node(trimmed, false) {
         return Err(format!("{label}: output contains an error node"));
     }
     let tag_count = assert_balanced_tags_opts(trimmed, &label, false, true)?;
@@ -424,7 +725,7 @@ pub fn validate_math_output(
                 "{label}: <math> lacks xmlns=\"{MATHML_NS}\": {tag}"
             ));
         }
-        if !trimmed.contains("<semantics>") || !trimmed.contains("</semantics>") {
+        if !has_semantics_element(trimmed) {
             return Err(format!(
                 "{label}: expected <semantics> + <annotation encoding=\"application/x-tex\">"
             ));
@@ -492,21 +793,28 @@ fn count_math_tags(s: &str) -> (usize, usize, usize) {
         }
         let name = &s[name_start..j];
         let Some(end_idx) = find_tag_end(s, j) else { break };
+        let self_close = !is_close && end_idx > name_start && bytes[end_idx - 1] == b'/';
         let tag = &s[i..=end_idx];
 
         if !is_close {
-            if name.eq_ignore_ascii_case("head")
-                || name.eq_ignore_ascii_case("script")
-                || name.eq_ignore_ascii_case("style")
+            if !self_close && name.eq_ignore_ascii_case("head") {
+                i = skip_head_element(s, end_idx + 1).unwrap_or(bytes.len());
+                continue;
+            }
+            if !self_close
+                && (name.eq_ignore_ascii_case("script") || name.eq_ignore_ascii_case("style"))
             {
                 let lower = name.to_ascii_lowercase();
-                i = skip_raw_element(s, end_idx + 1, &lower);
+                i = skip_raw_element(s, end_idx + 1, &lower).unwrap_or(bytes.len());
                 continue;
             }
             if name == "math" {
                 opens += 1;
                 if has_block_display_attr(tag) {
                     block += 1;
+                }
+                if self_close {
+                    closes += 1;
                 }
             }
         } else if name == "math" {
@@ -530,27 +838,48 @@ fn find_body_slice(html: &str) -> &str {
             i = i + 4 + end + 3;
             continue;
         }
+        if bytes[i..].starts_with(b"<![CDATA[") {
+            let Some(end) = html[i + 9..].find("]]>") else { break };
+            i = i + 9 + end + 3;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<?") {
+            let Some(end) = html[i + 2..].find("?>") else { break };
+            i = i + 2 + end + 2;
+            continue;
+        }
         if bytes[i..].starts_with(b"<!") {
             let Some(end) = html[i + 2..].find('>') else { break };
             i = i + 2 + end + 1;
             continue;
         }
-        let name_start = i + 1;
+        let is_close = i + 1 < bytes.len() && bytes[i + 1] == b'/';
+        let name_start = if is_close { i + 2 } else { i + 1 };
         let mut j = name_start;
-        while j < bytes.len() && bytes[j].is_ascii_alphabetic() {
+        while j < bytes.len()
+            && (bytes[j].is_ascii_alphanumeric() || matches!(bytes[j], b'_' | b':' | b'.' | b'-'))
+        {
             j += 1;
+        }
+        if j == name_start {
+            i += 1;
+            continue;
         }
         let name = &html[name_start..j];
         let Some(end_idx) = find_tag_end(html, j) else { break };
-        if name.eq_ignore_ascii_case("head")
-            || name.eq_ignore_ascii_case("script")
-            || name.eq_ignore_ascii_case("style")
-        {
-            let lower = name.to_ascii_lowercase();
-            i = skip_raw_element(html, end_idx + 1, &lower);
-            continue;
+        let self_close = !is_close && end_idx > name_start && bytes[end_idx - 1] == b'/';
+        if !is_close && !self_close {
+            if name.eq_ignore_ascii_case("head") {
+                i = skip_head_element(html, end_idx + 1).unwrap_or(bytes.len());
+                continue;
+            }
+            if name.eq_ignore_ascii_case("script") || name.eq_ignore_ascii_case("style") {
+                let lower = name.to_ascii_lowercase();
+                i = skip_raw_element(html, end_idx + 1, &lower).unwrap_or(bytes.len());
+                continue;
+            }
         }
-        if name.eq_ignore_ascii_case("body") {
+        if !is_close && name.eq_ignore_ascii_case("body") {
             return &html[i..];
         }
         i = end_idx + 1;
@@ -582,6 +911,22 @@ fn strip_tags_and_decode(html: &str) -> String {
                 }
                 break;
             }
+            if bytes[i..].starts_with(b"<?") {
+                if let Some(end) = body[i + 2..].find("?>") {
+                    i = i + 2 + end + 2;
+                    raw.push(' ');
+                    continue;
+                }
+                break;
+            }
+            if bytes[i..].starts_with(b"<!") {
+                if let Some(end) = body[i + 2..].find('>') {
+                    i = i + 2 + end + 1;
+                    raw.push(' ');
+                    continue;
+                }
+                break;
+            }
             let is_close = i + 1 < bytes.len() && bytes[i + 1] == b'/';
             let name_start = if is_close { i + 2 } else { i + 1 };
             let mut j = name_start;
@@ -592,14 +937,16 @@ fn strip_tags_and_decode(html: &str) -> String {
             }
             let name = &body[name_start..j];
             if let Some(end_idx) = find_tag_end(body, j) {
+                let self_close = !is_close && end_idx > name_start && bytes[end_idx - 1] == b'/';
                 raw.push(' ');
-                if !is_close
-                    && (name.eq_ignore_ascii_case("head")
-                        || name.eq_ignore_ascii_case("script")
-                        || name.eq_ignore_ascii_case("style"))
+                if !is_close && !self_close && name.eq_ignore_ascii_case("head") {
+                    i = skip_head_element(body, end_idx + 1).unwrap_or(bytes.len());
+                } else if !is_close
+                    && !self_close
+                    && (name.eq_ignore_ascii_case("script") || name.eq_ignore_ascii_case("style"))
                 {
                     let lower = name.to_ascii_lowercase();
-                    i = skip_raw_element(body, end_idx + 1, &lower);
+                    i = skip_raw_element(body, end_idx + 1, &lower).unwrap_or(bytes.len());
                 } else {
                     i = end_idx + 1;
                 }
@@ -667,6 +1014,72 @@ fn decode_entities(s: &str) -> String {
     out
 }
 
+fn find_body_title_violation(body: &str) -> Option<&'static str> {
+    let bytes = body.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let Some(rel) = body[i..].find('<') else { break };
+        i += rel;
+        if bytes[i..].starts_with(b"<!--") {
+            let Some(end) = body[i + 4..].find("-->") else { break };
+            i = i + 4 + end + 3;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<![CDATA[") {
+            let Some(end) = body[i + 9..].find("]]>") else { break };
+            i = i + 9 + end + 3;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<?") {
+            let Some(end) = body[i + 2..].find("?>") else { break };
+            i = i + 2 + end + 2;
+            continue;
+        }
+        if bytes[i..].starts_with(b"<!") {
+            let Some(end) = body[i + 2..].find('>') else { break };
+            i = i + 2 + end + 1;
+            continue;
+        }
+        let is_close = i + 1 < bytes.len() && bytes[i + 1] == b'/';
+        let name_start = if is_close { i + 2 } else { i + 1 };
+        let mut j = name_start;
+        while j < bytes.len()
+            && (bytes[j].is_ascii_alphanumeric() || matches!(bytes[j], b'_' | b':' | b'.' | b'-'))
+        {
+            j += 1;
+        }
+        if j == name_start {
+            i += 1;
+            continue;
+        }
+        let name = &body[name_start..j];
+        let Some(end_idx) = find_tag_end(body, j) else { break };
+        let self_close = !is_close && end_idx > name_start && bytes[end_idx - 1] == b'/';
+        let tag = &body[i..=end_idx];
+        if !is_close {
+            if !self_close && name.eq_ignore_ascii_case("head") {
+                i = skip_head_element(body, end_idx + 1).unwrap_or(bytes.len());
+                continue;
+            }
+            if !self_close
+                && (name.eq_ignore_ascii_case("script") || name.eq_ignore_ascii_case("style"))
+            {
+                let lower = name.to_ascii_lowercase();
+                i = skip_raw_element(body, end_idx + 1, &lower).unwrap_or(bytes.len());
+                continue;
+            }
+            if name.eq_ignore_ascii_case("h1") {
+                return Some("<h1>");
+            }
+            if has_class_token(tag, "author") {
+                return Some("class=\"author\"");
+            }
+        }
+        i = end_idx + 1;
+    }
+    None
+}
+
 pub fn validate_document_output(
     bytes: &[u8],
     article: &Article,
@@ -679,8 +1092,17 @@ pub fn validate_document_output(
     if s.is_empty() {
         return Err(format!("{label}: empty output"));
     }
-    if s.contains("<merror") || s.contains("class=\"katex-error\"") {
+    if has_error_node(s, true) {
         return Err(format!("{label}: output contains an error node"));
+    }
+    if article.include_title == Some(false) && !article.source.is_empty() {
+        for macro_name in ["\\title", "\\author", "\\maketitle"] {
+            if article.source.contains(macro_name) {
+                return Err(format!(
+                    "{label}: --no-title requested but LaTeX source still contains {macro_name}"
+                ));
+            }
+        }
     }
     let (opens, closes, blocks) = count_math_tags(s);
     if opens != article.equations || closes != article.equations {
@@ -698,34 +1120,36 @@ pub fn validate_document_output(
     let body = find_body_slice(s);
     let text = strip_tags_and_decode(s);
     if let Some(include_title) = article.include_title {
-        if include_title && !article.title.is_empty() && !article.author.is_empty() {
-            if !text.contains(article.title.as_str()) {
+        if include_title {
+            if !article.title.is_empty() && !text.contains(article.title.as_str()) {
                 return Err(format!(
                     "{label}: document title missing from body: {:?}",
                     article.title
                 ));
             }
-            if !text.contains(article.author.as_str()) {
+            if !article.author.is_empty() && !text.contains(article.author.as_str()) {
                 return Err(format!(
                     "{label}: document author missing from body: {:?}",
                     article.author
                 ));
             }
-        } else if !include_title && !article.title.is_empty() && !article.author.is_empty() {
-            if text.contains(article.title.as_str()) {
+        } else {
+            if !article.title.is_empty() && text.contains(article.title.as_str()) {
                 return Err(format!(
                     "{label}: --no-title requested but title appears in body: {:?}",
                     article.title
                 ));
             }
-            if text.contains(article.author.as_str()) {
+            if !article.author.is_empty() && text.contains(article.author.as_str()) {
                 return Err(format!(
                     "{label}: --no-title requested but author appears in body: {:?}",
                     article.author
                 ));
             }
-            if body.contains("<h1") {
-                return Err(format!("{label}: --no-title requested but body contains <h1>"));
+            if let Some(found) = find_body_title_violation(body) {
+                return Err(format!(
+                    "{label}: --no-title requested but body contains {found}"
+                ));
             }
         }
     }
@@ -808,5 +1232,55 @@ mod tests {
         let bad_block = br#"<!DOCTYPE html><html><body><h1>My Paper</h1><p class="author">Author Name</p><h2>Preliminaries 1</h2><p>Recall that the operator <math><mi>x</mi></math>.</p><math><msup><mi>x</mi><mn>2</mn></msup></math></body></html>"#;
         assert!(validate_document_output(bad_block, &article, "blood", true).is_err());
         validate_document_output(bad_block, &article, "blood", false).expect("lenient ok");
+    }
+
+    #[test]
+    fn no_utf8_panic_and_rejects_unclosed_raw_and_edge_cases() {
+        // E2E-04: multi-byte UTF-8 immediately after </ inside <script>/<style> must never panic.
+        let utf8_script = "<html><head><style>/* </é */</style><script>const s = '</😀';</script></head><body><p>ok</p></body></html>";
+        assert_balanced_tags(utf8_script, "utf8-raw", true).expect("balanced utf8 raw");
+
+        // Unclosed <script> / <style> must fail balance check.
+        assert!(assert_balanced_tags("<html><body><script>alert(1)</body></html>", "unclosed", true).is_err());
+        assert!(assert_balanced_tags("<html><head><style>body{}</head><body></body></html>", "unclosed", true).is_err());
+
+        // Self-closing <script/> must not swallow subsequent <math>.
+        let self_close_script = "<html><body><script/><math><mi>x</mi></math></body></html>";
+        assert_eq!(count_math_tags(self_close_script), (1, 1, 0));
+
+        // Nested <script> containing "</head>" inside <head> must not close <head> early.
+        let head_script = r#"<html><head><script>const s = "</head><math><mi>fake</mi></math>";</script></head><body><math><mi>real</mi></math></body></html>"#;
+        assert_eq!(count_math_tags(head_script), (1, 1, 0));
+
+        // PI with apostrophe or fake content must not break MathML validation.
+        let pi_fake = br#"<math><?pi <mi>a</mi>?> </math>"#;
+        assert!(validate_math_output(pi_fake, "a", false, "math-core", false).is_err());
+
+        // Fake <annotation> in comment/attribute and annotation-xml must be ignored; single quotes & </annotation > accepted.
+        let ann_edge = br#"<math xmlns="http://www.w3.org/1998/Math/MathML" data-a="<annotation encoding='bad'>x</annotation>"><semantics><mi>x</mi><!-- <annotation encoding="bad">y</annotation> --><annotation-xml encoding="MathML-Presentation"><mi>x</mi></annotation-xml><annotation data-encoding="wrong" encoding='application/x-tex'>x</annotation ></semantics></math>"#;
+        validate_math_output(ann_edge, "x", false, "blood", true).expect("valid annotation edge");
+
+        // --no-title checks must fire even when title/author strings are empty, and must inspect single-quoted class='author' & article.source.
+        let no_title_art = Article {
+            name: "nt".into(),
+            sections: 1,
+            subsections: 0,
+            paragraphs: 0,
+            inline: 0,
+            display: 0,
+            equations: 0,
+            include_title: Some(false),
+            title: String::new(),
+            author: String::new(),
+            titles: vec!["Sec".into()],
+            leads: vec![],
+            source: String::new(),
+        };
+        let with_h1 = br#"<!DOCTYPE html><html><body><h1>Oops</h1><h2>Sec</h2></body></html>"#;
+        assert!(validate_document_output(with_h1, &no_title_art, "blood", true).is_err());
+        let with_single_author = br#"<!DOCTYPE html><html><body><p class='author'>A</p><h2>Sec</h2></body></html>"#;
+        assert!(validate_document_output(with_single_author, &no_title_art, "blood", true).is_err());
+        let clean_no_title = br#"<!DOCTYPE html><html><body><!-- <h1>ok</h1> --><h10>ok</h10><h2>Sec</h2></body></html>"#;
+        validate_document_output(clean_no_title, &no_title_art, "blood", true).expect("clean no-title");
     }
 }
