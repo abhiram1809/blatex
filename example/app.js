@@ -297,6 +297,7 @@ const BENCH_PROFILES = {
 
 const state = {
   mode: 'display',
+  editorBoundMode: 'display',
   view: 'rendered',
   zoom: 1.15,
   tabEscaped: false,
@@ -321,6 +322,7 @@ const state = {
   workerPending: new Map(),
   fallbackEnginePromise: null,
   benchRunning: false,
+  benchRunSeq: 0,
   benchWorker: null,
   benchWorkerReject: null,
   benchMsgId: null,
@@ -555,17 +557,32 @@ function injectHeadNodes(html, { metaCsp = '', fontCss = '' } = {}) {
     head = doc.createElement('head');
     doc.documentElement.insertBefore(head, doc.documentElement.firstChild);
   }
-  if (fontCss) {
-    const styleEl = doc.createElement('style');
-    styleEl.setAttribute('data-blatex-font', 'stix-two-math');
-    styleEl.textContent = fontCss;
-    head.insertBefore(styleEl, head.firstChild);
+  // Keep <meta charset> / Content-Type first (within HTML's 1024-byte sniff window).
+  let insertAfter = null;
+  for (const child of Array.from(head.children)) {
+    if (child.tagName === 'META') {
+      const httpEquiv = (child.getAttribute('http-equiv') || '').toLowerCase();
+      if (child.hasAttribute('charset') || httpEquiv === 'content-type') {
+        insertAfter = child;
+      }
+    }
   }
   if (metaCsp) {
     const metaEl = doc.createElement('meta');
     metaEl.setAttribute('http-equiv', 'Content-Security-Policy');
     metaEl.setAttribute('content', metaCsp);
-    head.insertBefore(metaEl, head.firstChild);
+    if (insertAfter) {
+      head.insertBefore(metaEl, insertAfter.nextSibling);
+    } else {
+      head.insertBefore(metaEl, head.firstChild);
+    }
+    insertAfter = metaEl;
+  }
+  if (fontCss) {
+    const styleEl = doc.createElement('style');
+    styleEl.setAttribute('data-blatex-font', 'stix-two-math');
+    styleEl.textContent = fontCss;
+    head.appendChild(styleEl);
   }
   return `<!doctype html>\n${doc.documentElement.outerHTML}`;
 }
@@ -1057,10 +1074,10 @@ async function performRender({ immediate = false } = {}) {
 async function setMode(nextMode, { loadDraft = true, badge = null } = {}) {
   const seq = ++state.modeSwitchSeq;
 
-  if (state.mode !== nextMode) {
-    state.drafts[state.mode] = els.texInput.value;
-    state.mode = nextMode;
+  if (state.editorBoundMode !== null && state.editorBoundMode !== nextMode) {
+    state.drafts[state.editorBoundMode] = els.texInput.value;
   }
+  state.mode = nextMode;
 
   for (const tab of els.modeTabs) {
     const active = tab.dataset.mode === nextMode;
@@ -1074,6 +1091,11 @@ async function setMode(nextMode, { loadDraft = true, badge = null } = {}) {
 
   if (loadDraft) {
     if (nextMode === 'article' && !state.articleDraftInitialized && !state.drafts.article) {
+      state.editorBoundMode = null;
+      els.texInput.value = '';
+      updateInputStats();
+      updateCursorPosition();
+      updateLineGutter(null);
       els.activeExampleBadge.textContent = 'Loading article.tex…';
       if (!state.articleFetchPromise) {
         state.articleFetchPromise = fetchExampleArticle().finally(() => {
@@ -1100,6 +1122,7 @@ async function setMode(nextMode, { loadDraft = true, badge = null } = {}) {
 
     if (state.mode !== nextMode || seq !== state.modeSwitchSeq) return;
     els.texInput.value = state.drafts[nextMode] || '';
+    state.editorBoundMode = nextMode;
     if (badge) {
       els.activeExampleBadge.textContent = badge;
     } else if (nextMode === 'inline') {
@@ -1551,6 +1574,7 @@ function runBenchmarkInDedicatedWorker(payload) {
 
 async function runBenchmark() {
   if (state.benchRunning) return;
+  const runSeq = ++state.benchRunSeq;
   setBenchRunning(true);
   setView('benchmark');
   setMobilePane('preview');
@@ -1580,7 +1604,7 @@ async function runBenchmark() {
       }
     }
 
-    if (!state.benchRunning) return;
+    if (runSeq !== state.benchRunSeq || !state.benchRunning) return;
 
     state.benchContext = { mode: snapshotMode, tex: snapshotTex, articleTex };
     state.benchInputChangedDuringRun = false;
@@ -1602,7 +1626,7 @@ async function runBenchmark() {
       targetMs: profile.targetMs,
     });
 
-    if (!state.benchRunning) return;
+    if (runSeq !== state.benchRunSeq || !state.benchRunning) return;
     if (res && res.ok && res.result) {
       const suppress = state.benchInputChangedDuringRun || !doesBenchmarkMatchCurrentInput(res.result);
       renderBenchmarkResults(res.result, { suppressInputScoped: suppress });
@@ -1612,17 +1636,20 @@ async function runBenchmark() {
       els.benchError.hidden = false;
     }
   } catch (err) {
-    if (!state.benchRunning) return;
+    if (runSeq !== state.benchRunSeq || !state.benchRunning) return;
     els.benchError.textContent = err?.message || 'Benchmark was interrupted.';
     els.benchError.hidden = false;
   } finally {
-    state.benchMsgId = null;
-    setBenchRunning(false);
+    if (runSeq === state.benchRunSeq) {
+      state.benchMsgId = null;
+      setBenchRunning(false);
+    }
   }
 }
 
 function cancelBenchmark() {
   if (!state.benchRunning) return;
+  state.benchRunSeq += 1;
   state.benchMsgId = null;
   state.benchContext = null;
   state.benchInputChangedDuringRun = false;
@@ -1903,7 +1930,12 @@ function bindEvents() {
   });
 
   els.clearBtn.addEventListener('click', () => {
+    if (state.mode === 'article') {
+      state.articleUserEdited = true;
+    }
     els.texInput.value = '';
+    state.editorBoundMode = state.mode;
+    state.drafts[state.mode] = '';
     els.activeExampleBadge.textContent = 'Custom';
     updateInputStats();
     updateCursorPosition();
@@ -1958,6 +1990,8 @@ function bindEvents() {
   });
 
   els.texInput.addEventListener('input', () => {
+    state.editorBoundMode = state.mode;
+    state.drafts[state.mode] = els.texInput.value;
     if (state.mode === 'article') {
       state.articleUserEdited = true;
     }

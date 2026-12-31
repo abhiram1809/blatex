@@ -280,9 +280,12 @@ describe('JS macros option and annotation fidelity', () => {
     assert.ok(renderToString('\\begin{matrix}a\\a b\\end{matrix}', { macros: { '\\a': '\\\\' } }).includes('<mtable'));
     // Unclosed comment in macro body
     assert.throws(() => renderToString('\\R', { macros: { '\\R': 'a%' } }), TypeError);
-    // Illegal control / XML characters
+    // Illegal control / XML characters (including escaped or inside % comments)
     assert.throws(() => renderToString('\\R', { macros: { '\\R': 'a\x00b' } }), TypeError);
     assert.throws(() => renderToString('\\R', { macros: { '\\R': 'a\uFFFEb' } }), TypeError);
+    assert.throws(() => renderToString('\\R', { macros: { '\\R': 'a\\\x00b' }, throwOnError: false }), TypeError);
+    assert.throws(() => renderToString('\\R', { macros: { '\\R': 'a%\x00\nb' }, throwOnError: false }), TypeError);
+    assert.throws(() => renderToString('\\R', { macros: { '\\R': 'a\\\uFFFEb' }, throwOnError: false }), TypeError);
   });
 });
 
@@ -331,7 +334,29 @@ describe('throwOnError:false, buffer growth, recovery, and malicious inputs', ()
       assertValidMathXml(fresh.renderToString('\\frac{a}{b}'));
     }
 
-    // Over-limit inputs throw RangeError and engine still works afterward.
+    // Over-limit inputs throw RangeError / ParseError without growing Wasm memory (M3-Med #24).
+    let capturedMem = null;
+    const OrigInstance = WebAssembly.Instance;
+    WebAssembly.Instance = class extends OrigInstance {
+      constructor(mod, imports) {
+        super(mod, imports);
+        capturedMem = this.exports.memory;
+      }
+    };
+    let memEng;
+    try {
+      memEng = createEngine(WASM_BYTES);
+    } finally {
+      WebAssembly.Instance = OrigInstance;
+    }
+    const baseMemBytes = capturedMem.buffer.byteLength;
+    assert.throws(() => memEng.renderToString('€'.repeat(2 * 1024 * 1024)), RangeError);
+    assert.throws(() => memEng.renderToString('x'.repeat(4 * 1024 * 1024)), ParseError);
+    assert.equal(
+      capturedMem.buffer.byteLength,
+      baseMemBytes,
+      'rejected oversized inputs must not grow Wasm memory',
+    );
     assert.throws(() => fresh.renderToString('x'.repeat(4 * 1024 * 1024 + 1)), RangeError);
     assert.throws(() => fresh.renderToString('€'.repeat(2 * 1024 * 1024)), RangeError);
     assertValidMathXml(fresh.renderToString('e^{i\\pi}+1=0'));
@@ -566,8 +591,32 @@ describe('Browser + Node contract and renderMathInElement via Playwright', { ski
           const secondHtml = article.innerHTML;
           const secondMathCount = article.querySelectorAll('math').length;
 
+          // Verify renderMathInElement(document) does not corrupt <title> (M3-Med #25)
+          document.title = 'Cost is $5 and $10';
+          engine.renderMathInElement(document.head);
+          const titleAfter = document.title;
+          const titleMathCount = document.querySelectorAll('title math').length;
+
+          // Verify bare strings for ignoredTags / ignoredClasses are rejected with TypeError
+          let bareTagErr = false;
+          try {
+            engine.renderMathInElement(article, { ignoredTags: 'pre' });
+          } catch (e) {
+            bareTagErr = e instanceof TypeError;
+          }
+          let bareClassErr = false;
+          try {
+            engine.renderMathInElement(article, { ignoredClasses: 'skip-me' });
+          } catch (e) {
+            bareClassErr = e instanceof TypeError;
+          }
+
           return {
             browserVersion,
+            titleAfter,
+            titleMathCount,
+            bareTagErr,
+            bareClassErr,
             outputs,
             fallbackOut,
             errors,
@@ -632,6 +681,10 @@ describe('Browser + Node contract and renderMathInElement via Playwright', { ski
       assert.equal(result.textareaText, '$z^2$');
       assert.equal(result.styleText, '/* $a$ */');
       assert.equal(result.skipClassText, '$d$');
+      assert.equal(result.titleAfter, 'Cost is $5 and $10');
+      assert.equal(result.titleMathCount, 0);
+      assert.equal(result.bareTagErr, true);
+      assert.equal(result.bareClassErr, true);
     } finally {
       if (browser) await browser.close();
       await new Promise((resolve) => server.close(resolve));

@@ -354,9 +354,16 @@ function createRenderPool({
   let closed = false;
 
   function spawnWorker() {
-    const worker = new Worker(RENDER_WORKER_URL);
+    const worker = new Worker(RENDER_WORKER_URL, { execArgv: [] });
     worker.unref();
     allWorkers.add(worker);
+    worker.on('error', () => {
+      // Prevent uncaught EventEmitter errors when an idle worker crashes;
+      // active jobs attach their own error handler to reject their promise.
+      const idx = idle.indexOf(worker);
+      if (idx !== -1) idle.splice(idx, 1);
+      allWorkers.delete(worker);
+    });
     worker.once('exit', () => {
       allWorkers.delete(worker);
       const idx = idle.indexOf(worker);

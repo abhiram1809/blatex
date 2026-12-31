@@ -253,6 +253,13 @@ describe('playground server, assets, security, and article', () => {
     assert.match(workerJs, /validateDocumentOutput/);
     assert.match(workerJs, /ECHO_DOCUMENT_OUTPUT/);
     assert.doesNotMatch(appJs, /reflects the current return path only/i, 'must not present echoed doc timing');
+    // M6-Med #15/#16/#17 structural guards
+    assert.match(appJs, /child\.hasAttribute\('charset'\)/, 'injectHeadNodes must keep <meta charset> first');
+    assert.match(appJs, /head\.appendChild\(styleEl\)/, 'injectHeadNodes must append embedded font after meta tags');
+    assert.match(appJs, /editorBoundMode/, 'setMode must track editorBoundMode across async article fetch');
+    assert.match(appJs, /benchRunSeq/, 'runBenchmark/cancelBenchmark must guard state with monotonic sequence');
+    const serverJs = await fs.readFile(path.join(ROOT, 'example/playground.mjs'), 'utf8');
+    assert.match(serverJs, /execArgv:\s*\[\]/, 'worker pool must isolate execArgv');
   });
 
   test('example/article.tex is coherent, mathematically accurate, uses labels/refs, and parses cleanly in Blood', async () => {
