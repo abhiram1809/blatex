@@ -283,11 +283,101 @@ describe('lib/typography and lib/pdf pure helpers', () => {
       'embedded font style must not be spliced inside <script> string literal',
     );
 
-    // SEC-04 & SEC-01: DEFAULT_LAUNCH_ARGS must not override Playwright --disable-features
-    // and chromiumSandbox must default to enabled unless BLATEX_NO_SANDBOX=1.
+    // SEC-04 & SEC-01: DEFAULT_LAUNCH_ARGS must not override Playwright --disable-features,
+    // chromiumSandbox defaults to enabled unless BLATEX_NO_SANDBOX=1, and explicit
+    // chromiumSandbox: true is never overridden by BLATEX_NO_SANDBOX=1.
     const pdfSrc = fs.readFileSync(path.join(ROOT, 'lib', 'pdf.mjs'), 'utf8');
     assert.doesNotMatch(pdfSrc, /--disable-features=/);
-    assert.match(pdfSrc, /launchOptions\.chromiumSandbox\s*=\s*process\.env\.BLATEX_NO_SANDBOX\s*!==\s*'1'/);
+    assert.match(pdfSrc, /typeof chromiumSandbox === 'boolean'\s*\?\s*chromiumSandbox\s*:\s*process\.env\.BLATEX_NO_SANDBOX !== '1'/);
+    assert.match(pdfSrc, /buildLaunchArgs\(launchArgs,\s*useSandbox\)/);
+  });
+
+  test('normalizes scientific-notation and tiny numeric margins without emitting exponent syntax (E2E-06)', () => {
+    assert.deepEqual(normalizeMargin({ top: 1e-7, right: 1e-5, bottom: 0.00005, left: 12 }), {
+      top: '0px',
+      right: '0.00001px',
+      bottom: '0.00005px',
+      left: '12px',
+    });
+    assert.deepEqual(normalizeMargin('1e-7in 1e-5mm 1e-4pt 1e-5pc'), {
+      top: '0px',
+      right: '0.00001mm',
+      bottom: '0.0001pt',
+      left: '0.00001pc',
+    });
+    const out = prepareHtmlForPdf(
+      '<!doctype html><html><head><title>T</title></head><body><p>Hi</p></body></html>',
+      { margin: { top: 1e-7, right: 1e-5, bottom: 1e-5, left: 1e-7 }, embedFont: false },
+    );
+    assert.doesNotMatch(out, /\de[+-]?\d/i);
+  });
+
+  test('handles HTML5 comment/raw-tag/foreign-content edge cases and stray </head> (M4-Med #10/#11)', () => {
+    // Stray </head> before <!doctype html> must never cause font insertion before doctype.
+    const strayClose = '</head><!doctype html><html><head><title>T</title></head><body>x</body></html>';
+    const embeddedStray = embedMathFont(strayClose);
+    assert.ok(
+      embeddedStray.indexOf('data-blatex-font="stix-two-math"') > embeddedStray.indexOf('<head>'),
+      'font style must go inside real <head>, not before <!doctype html>',
+    );
+
+    // Abrupt comments <!-->, <!--->, and --!> must not swallow following <style> or <head>.
+    const abruptHtml =
+      '<!doctype html><!--><!---><!-- c --!><html><head><style>@font-face{font-family:"STIX Two Math";}</style></head><body>x</body></html>';
+    assert.equal(hasEmbeddedMathFont(abruptHtml), true);
+
+    // Unquoted attribute containing quote must not swallow subsequent <style>.
+    const unquotedAttr =
+      '<!doctype html><html><head><meta name=a"b><style>@font-face{font-family:"STIX Two Math";}</style></head><body>x</body></html>';
+    assert.equal(hasEmbeddedMathFont(unquotedAttr), true);
+
+    // Raw text closing tag with trailing attributes/slash.
+    const rawCloseWithAttr =
+      '<!doctype html><html><head><script>/*</script foo><style>@font-face{font-family:"STIX Two Math";}</style></head><body>x</body></html>';
+    assert.equal(hasEmbeddedMathFont(rawCloseWithAttr), true);
+
+    // Foreign content self-closing <style/> inside <svg> must not swallow following <style>.
+    const svgSelfClose =
+      '<!doctype html><html><head></head><body><svg><style/></svg><style>@font-face{font-family:"STIX Two Math";}</style></body></html>';
+    assert.equal(hasEmbeddedMathFont(svgSelfClose), true);
+
+    // <noframes>, <noembed>, and <plaintext> must not leak fake <style> blocks.
+    for (const tag of ['noframes', 'noembed']) {
+      const fake = `<!doctype html><html><body><${tag}><style>@font-face{font-family:"STIX Two Math";}</style></${tag}></body></html>`;
+      assert.equal(hasEmbeddedMathFont(fake), false, `<${tag}> raw text must be skipped`);
+    }
+    const plaintext =
+      '<!doctype html><html><body><plaintext><style>@font-face{font-family:"STIX Two Math";}</style>';
+    assert.equal(hasEmbeddedMathFont(plaintext), false, '<plaintext> consumes to EOF');
+  });
+
+  test('handles CSS escapes, custom properties, strings, and unquoted url(/*) accurately (M4-Med #12)', () => {
+    // Custom property --font-family must NOT match font-family.
+    const customProp =
+      '<!doctype html><html><head><style>@font-face { --font-family: "STIX Two Math"; }</style></head><body></body></html>';
+    assert.equal(hasEmbeddedMathFont(customProp), false);
+
+    // Escaped @font-face and escaped font-family value MUST match.
+    const escapedAt =
+      '<!doctype html><html><head><style>@\\66ont-face { font-family: "STIX Two \\4d ath"; }</style></head><body></body></html>';
+    assert.equal(hasEmbeddedMathFont(escapedAt), true);
+
+    // Comment sequence inside string or unquoted url(...) must not swallow font-family.
+    const stringComment =
+      '<!doctype html><html><head><style>@font-face { src: "/*"; font-family: "STIX Two Math"; }</style></head><body></body></html>';
+    assert.equal(hasEmbeddedMathFont(stringComment), true);
+
+    const urlComment =
+      '<!doctype html><html><head><style>@font-face { src: url(https://x.com/a/*b); font-family: "STIX Two Math"; }</style></head><body></body></html>';
+    assert.equal(hasEmbeddedMathFont(urlComment), true);
+
+    // Comments/strings containing @page or counter(page) must not fool prepareHtmlForPdf.
+    const fakePageAndCounter =
+      '<!doctype html><html><head><style>/* @page { size: Letter; } counter(page) */ body::after { content: "@page counter(page)"; }</style></head><body><p>Hi</p></body></html>';
+    const prepared = prepareHtmlForPdf(fakePageAndCounter, { embedFont: false, pageNumbers: true });
+    const printBlock = prepared.slice(prepared.indexOf('data-blatex-pdf="print"'));
+    assert.match(printBlock, /size:\s*A4;/, 'commented/string @page must not suppress default A4 @page');
+    assert.match(printBlock, /content:\s*counter\(page\);/, 'commented/string counter(page) must not suppress default page numbers');
   });
 
   test('findBrowserExecutable throws for nonexistent explicit path and avoids hard-coded revision paths', () => {
@@ -489,14 +579,40 @@ describe('lib/pdf real browser integration', { skip: !browserPath && 'No local C
     }
   });
 
-  test('close is idempotent and rendering after close throws', async () => {
+  test('close is idempotent, concurrent close() awaits browser shutdown, and rendering after close throws', async () => {
     const temp = createPdfRenderer({ executablePath: browserPath });
-    await temp.close();
-    await temp.close();
+    await temp.ensureLaunched();
+    assert.equal(temp.browserInfo().connected, true);
+    const p1 = temp.close();
+    const p2 = temp.close();
+    await Promise.all([p1, p2]);
+    assert.equal(temp.browserInfo().connected, false);
+    assert.equal(temp.browserInfo().closed, true);
     await assert.rejects(
       () => temp.renderHtmlToPdf('<!doctype html><html><head></head><body>ok</body></html>'),
       (err) => err instanceof PdfError && err.code === 'RENDERER_CLOSED',
     );
+  });
+
+  test('timeout cleanly rejects with PDF_TIMEOUT and does not leave renderer unusable (E2E-05)', async () => {
+    const temp = createPdfRenderer({ executablePath: browserPath });
+    try {
+      await temp.ensureLaunched();
+      await assert.rejects(
+        () =>
+          temp.renderHtmlToPdf(
+            '<!doctype html><html><head><title>T</title></head><body><p>Hi</p></body></html>',
+            { timeoutMs: 1 },
+          ),
+        (err) => err instanceof PdfError && err.code === 'PDF_TIMEOUT',
+      );
+      const pdf = await temp.renderHtmlToPdf(
+        '<!doctype html><html><head><title>T</title></head><body><p>After timeout</p></body></html>',
+      );
+      assert.ok(isPdfBuffer(pdf));
+    } finally {
+      await temp.close();
+    }
   });
 
   test('warm renderer recovers and relaunches after unexpected browser disconnect (BUG-01)', async () => {
